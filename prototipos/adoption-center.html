@@ -39,7 +39,9 @@ th{text-align:left;color:var(--soft);font-weight:500;padding:8px;border-bottom:1
 td{padding:9px 8px;border-bottom:1px solid #1c2560;vertical-align:middle}
 td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 .pill{display:inline-block;font-size:11.5px;padding:2px 9px;border-radius:999px;border:1px solid var(--line);color:var(--soft);white-space:nowrap}
-.dots{display:flex;gap:4px}.dots i{width:12px;height:12px;border-radius:50%;display:block}
+.dots{display:flex;gap:4px}.dots i{width:14px;height:14px;border-radius:50%;display:block;cursor:help}.dots i:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#tip{position:fixed;z-index:20;max-width:300px;background:#060a22;border:1px solid #3b479a;border-radius:8px;padding:10px 12px;font-size:12.5px;line-height:1.45;box-shadow:0 10px 30px rgba(0,0,0,.5);pointer-events:none;display:none}
+#tip b{display:block;font-size:13px;margin-bottom:2px}#tip span{color:var(--soft)}
 .scroll{overflow-x:auto}
 .legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--soft);margin-bottom:8px}
 .legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
@@ -85,7 +87,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 
   <section class="view" id="v-criticos">
     <div class="grid">
-      <div class="card"><h2>Top 10 projetos críticos</h2><p class="d">Ordenados pelo MRR em risco. As bolinhas mostram a tendência dos últimos 6 meses, da mais antiga para a mais recente.</p><div class="scroll"><table id="tCrit"></table></div></div>
+      <div class="card"><h2>Top 10 projetos críticos</h2><p class="d">Ordenados pelo MRR em risco. Cada bolinha é um FCA registrado pelo time, do mais antigo para o mais recente. Passe o mouse ou toque para ver a causa.</p><div class="scroll"><table id="tCrit"></table></div></div>
       <div class="card"><h2>Top 10 projetos em atenção</h2><p class="d">Os próximos que podem virar críticos, também pelo MRR.</p><div class="scroll"><table id="tAten"></table></div></div>
     </div>
   </section>
@@ -113,7 +115,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
     </div>
   </section>
 
-  <p class="rule"><b>Regra de exemplo usada nesta demo:</b> saudável com uso acima de 70% das rotinas contratadas, atenção entre 40% e 70%, crítico abaixo de 40% ou com prazo estourado, e sem leitura nas duas primeiras semanas após o kickoff. Clientes, valores e nomes são fictícios.</p>
+  <p class="rule"><b>Como a tendência é definida:</b> a cada acompanhamento, o time registra um FCA (fato, causa e ação) que classifica o projeto como saudável, em atenção ou crítico. A tendência atual é a do FCA mais recente, e projetos sem FCA aparecem como "Sem FCA". Clientes, valores, causas e nomes são fictícios.</p>
 </main>
 
 <script src="../vendor/chart.umd.min.js"></script>
@@ -121,7 +123,7 @@ td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
 {
 let seed=20261218;const r=()=>{seed=(seed*1664525+1013904223)%4294967296;return seed/4294967296};
 const pick=a=>a[Math.floor(r()*a.length)];
-const T={ok:{n:'Saudável',c:'#7ee36b'},warn:{n:'Atenção',c:'#f5d547'},crit:{n:'Crítico',c:'#ff5c7a'},none:{n:'Sem leitura',c:'#6b74a8'}};
+const T={ok:{n:'Saudável',c:'#7ee36b'},warn:{n:'Atenção',c:'#f5d547'},crit:{n:'Crítico',c:'#ff5c7a'},none:{n:'Sem FCA',c:'#6b74a8'}};
 const TK=['ok','warn','crit','none'];
 const A=['Alfa','Serra Azul','Horizonte','Vale Verde','Atlântico','Boa Safra','Cerrado','Norte Sul','Pioneira','Real','Delta','Aurora','Ipê','Planalto','Litoral','Monte Claro','Rio Branco','Nova Era','Estrela','Brasil Central'];
 const B=['Alimentos','Distribuidora','Indústria','Transportes','Atacado','Agro','Logística','Farma','Construtora','Varejo','Têxtil','Embalagens'];
@@ -131,6 +133,7 @@ const wpick=()=>{let s=UFW.reduce((a,b)=>a+b),x=r()*s;for(let i=0;i<UFs.length;i
 const FASES=['Kickoff','Configuração','Treinamento','Go-live','Acompanhamento'];
 const UN=['Filial Norte','Filial Sul','Filial Centro','Filial Leste','Parceiro Oeste'];
 const MES=['jul','ago','set','out','nov','dez'];
+const CAUSAS={crit:['Cliente ficou sem usuário-chave depois da saída do responsável','Cadastro de produtos migrado com inconsistências, travando os pedidos','Go-live adiado duas vezes por falta de validação fiscal','Cliente suspendeu os treinamentos por mudança de prioridade interna','Integração bancária ainda não homologada, cobrança feita fora do sistema','Baixa participação nos treinamentos agendados'],warn:['Atraso de uma semana na parametrização do financeiro','Usuários ainda usam planilha paralela para os pedidos','Treinamento de estoque remarcado pelo cliente','Dúvidas recorrentes no fechamento fiscal do mês','Consultor substituído no meio do projeto'],ok:['Rotinas de vendas e compras em uso diário','Go-live concluído dentro do prazo','Cliente validou os relatórios gerenciais','Equipe do cliente concluiu todos os treinamentos']};
 const MODS=['Financeiro','Compras','Vendas','Estoque','Fiscal','Produção','Pessoal','Relatórios'];
 const used=new Set();
 const P=[];
@@ -139,13 +142,17 @@ for(let i=0;i<180;i++){
   const mrr=Math.round((1200+r()**2.2*38000)/10)*10;
   let base=0.3+r()*0.7;const hist=[];
   for(let m=0;m<6;m++){base=Math.min(1,Math.max(0,base+(r()-.52)*.35));hist.push(base)}
-  const tend=hist.map((v,m)=>m<1&&r()<.15?'none':v>.62?'ok':v>.36?'warn':'crit');
+  const cls=v=>v>.62?'ok':v>.36?'warn':'crit';
+  const nF=1+Math.floor(r()*6),fcas=[];
+  let d=Math.floor(r()*40);
+  for(let k=0;k<nF;k++){d+=10+Math.floor(r()*25);if(d>170)break;const m=Math.min(5,Math.floor(d/30.5));const c=cls(hist[m]);fcas.push({dia:d,m,c,causa:pick(CAUSAS[c])})}
+  const tend=MES.map((_,m)=>{const f=fcas.filter(x=>x.m<=m);return f.length?f[f.length-1].c:'none'});
   const atual=tend[5];
   const status=r()<.08?'Suspenso':r()<.14?'Não iniciado':'Em andamento';
   const fase=status==='Não iniciado'?'Kickoff':pick(FASES);
   const eng=[];let e=hist[5]*100;for(let w=0;w<12;w++){e=Math.min(100,Math.max(0,e+(r()-.5)*24));eng.push(Math.round(e))}
   const mods=MODS.map(()=>Math.round(Math.min(100,Math.max(0,hist[5]*100+(r()-.5)*70))));
-  P.push({id:'PRJ-'+(4100+i*7),cliente:nome,uf:wpick(),un:pick(UN),fase,status,mrr,tend,atual,eng,mods,dias:Math.round(20+r()*200)});
+  P.push({id:'PRJ-'+(4100+i*7),cliente:nome,uf:wpick(),un:pick(UN),fase,status,mrr,tend,atual,fcas,eng,mods,dias:Math.round(20+r()*200)});
 }
 const andamento=P.filter(p=>p.status==='Em andamento');
 const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
@@ -165,8 +172,9 @@ const kp2=[['Dias médios em implantação',nf(Math.round(andamento.reduce((s,p)
 document.getElementById('kpis2').innerHTML=kp2.map(k=>`<div class="kpi"><span>${k[0]}</span><b>${k[1]}</b><i>${k[2]}</i></div>`).join('');
 
 /* tabelas */
-const dots=p=>`<div class="dots" aria-label="Tendência: ${p.tend.map(t=>T[t].n).join(', ')}">${p.tend.map((t,i)=>`<i title="${MES[i]}: ${T[t].n}" style="background:${T[t].c}"></i>`).join('')}</div>`;
-const tab=(rows)=>`<thead><tr><th>Projeto</th><th>Cliente</th><th>Unidade</th><th>UF</th><th>Fase</th><th class="n">MRR</th><th>Tendência jul–dez</th></tr></thead><tbody>${rows.map(p=>`<tr><td>${p.id}</td><td>${esc(p.cliente)}</td><td>${esc(p.un)}</td><td>${p.uf}</td><td><span class="pill">${p.fase}</span></td><td class="n">${brl(p.mrr)}</td><td>${dots(p)}</td></tr>`).join('')}</tbody>`;
+const dataF=d=>{const x=new Date(2026,6,1);x.setDate(x.getDate()+d);return x.toLocaleDateString('pt-BR')};
+const dots=p=>p.fcas.length?`<div class="dots">${p.fcas.map((f,i)=>`<i tabindex="0" role="img" aria-label="FCA de ${dataF(f.dia)}: ${T[f.c].n}. Causa: ${esc(f.causa)}" data-t="${T[f.c].n}" data-d="${dataF(f.dia)}" data-c="${esc(f.causa)}" style="background:${T[f.c].c}"></i>`).join('')}</div>`:'<span class="pill">Sem FCA</span>';
+const tab=(rows)=>`<thead><tr><th>Projeto</th><th>Cliente</th><th>Unidade</th><th>UF</th><th>Fase</th><th class="n">MRR</th><th>Últimos FCAs</th></tr></thead><tbody>${rows.map(p=>`<tr><td>${p.id}</td><td>${esc(p.cliente)}</td><td>${esc(p.un)}</td><td>${p.uf}</td><td><span class="pill">${p.fase}</span></td><td class="n">${brl(p.mrr)}</td><td>${dots(p)}</td></tr>`).join('')}</tbody>`;
 document.getElementById('tCrit').innerHTML=tab(crit.sort((a,b)=>b.mrr-a.mrr).slice(0,10));
 document.getElementById('tAten').innerHTML=tab(andamento.filter(p=>p.atual==='warn').sort((a,b)=>b.mrr-a.mrr).slice(0,10));
 
@@ -210,6 +218,15 @@ if(window.Chart){
   const mrrS=k=>MES.map((_,m)=>andamento.filter(p=>p.tend[m]===k).reduce((s,p)=>s+p.mrr,0));
   new Chart(cMrr,{type:'bar',data:{labels:MES,datasets:['crit','warn','ok'].map(k=>({label:T[k].n,data:mrrS(k),backgroundColor:T[k].c,borderRadius:3}))},options:{maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{boxWidth:10}},tooltip:{callbacks:{label:c=>c.dataset.label+': '+brl(c.raw)}}},scales:{x:{stacked:true},y:{stacked:true,ticks:{callback:v=>'R$ '+(v/1000).toLocaleString('pt-BR')+' mil'}}}}});
 }
+
+/* dica dos FCAs */
+const tip=document.createElement('div');tip.id='tip';tip.setAttribute('role','tooltip');document.body.appendChild(tip);
+const showTip=el=>{tip.innerHTML='';const b=document.createElement('b');b.textContent=el.dataset.t+' · FCA de '+el.dataset.d;const sp=document.createElement('span');sp.textContent='Causa: '+el.dataset.c;tip.append(b,sp);tip.style.display='block';const r0=el.getBoundingClientRect();let x=r0.left+r0.width/2-150,y=r0.bottom+8;x=Math.max(8,Math.min(x,innerWidth-310));if(y+90>innerHeight)y=r0.top-tip.offsetHeight-8;tip.style.left=x+'px';tip.style.top=y+'px'};
+const hideTip=()=>{tip.style.display='none'};
+document.addEventListener('mouseover',e=>{const d=e.target.closest('.dots i');d?showTip(d):hideTip()});
+document.addEventListener('focusin',e=>{const d=e.target.closest('.dots i');d?showTip(d):hideTip()});
+document.addEventListener('click',e=>{const d=e.target.closest('.dots i');d?showTip(d):hideTip()});
+addEventListener('scroll',hideTip,true);
 
 /* navegação e modo TV */
 const tabs=[...document.querySelectorAll('nav [role=tab]')];
