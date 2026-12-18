@@ -4,8 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Portfólio da Larissa Silva</title>
-<meta name="claude:search" content="Portfólio profissional de uma analista de dados, com protótipos navegáveis de sistemas, painéis de BI e telas de design. O visitante abre cada projeto numa janela e navega pelos dados fictícios. Visual cinza alumínio com preto e um laranja de destaque, e um bloco de consulta SQL que lista os projetos.">
+<meta name="claude:search" content="Portfólio profissional de uma analista de dados, com protótipos navegáveis de sistemas, painéis de BI e telas de design. O visitante abre cada projeto numa janela, navega pelos dados fictícios, vê as competências técnicas e pode trocar entre tema claro e escuro. Visual cinza alumínio com preto e um laranja de destaque, e um bloco de consulta SQL que lista os projetos.">
 <meta name="description" content="Larissa Silva, analista de dados: protótipos, painéis de BI e projetos de regra de negócio em SQL.">
+<script>try{var t=localStorage.getItem("tema");if(t==="light"||t==="dark")document.documentElement.dataset.theme=t}catch(e){}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -36,16 +37,27 @@ nav .links{display:flex;gap:4px;overflow-x:auto}
 nav .links a{text-decoration:none;padding:10px 10px;font-size:15px;color:var(--soft);white-space:nowrap}
 nav .links a:hover{color:var(--ink)}
 @media(max-width:640px){nav .links a:not(.k){display:none}}
+nav .right{display:flex;align-items:center;gap:6px}
+#tema{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 14px;border:1px solid var(--line);border-radius:999px;background:transparent;color:var(--ink);font:500 14px Geist,sans-serif;cursor:pointer;white-space:nowrap}
+#tema:hover{border-color:var(--orange)}
+#tema svg{width:16px;height:16px}
+nav b{white-space:nowrap}
+@media(max-width:640px){#temat{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}#tema{width:44px;height:44px;padding:0;justify-content:center}nav .links a{padding:10px 6px}}
 </style>
 <nav aria-label="Seções"><div class="w">
   <b>Larissa Silva</b>
-  <div class="links"><a class="k" href="#projetos">Projetos</a><a href="#paineis">Painéis</a><a href="#telas">Telas</a><a href="#sobre">Sobre</a><a class="k" href="#contato">Contato</a></div>
+  <div class="right">
+    <div class="links"><a class="k" href="#projetos">Projetos</a><a href="#paineis">Painéis</a><a href="#competencias">Competências</a><a href="#sobre">Sobre</a><a class="k" href="#contato">Contato</a></div>
+    <button id="tema" type="button" aria-label="Trocar tema"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"/></svg><span id="temat">Tema escuro</span></button>
+  </div>
 </div></nav>
 
 <style>
-.hero{padding:clamp(40px,7vw,88px) 0 clamp(48px,7vw,96px)}
+.hero{padding:clamp(32px,5vw,64px) 0 clamp(48px,7vw,96px)}
 .hero .w{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,64px);align-items:center}
-.hero h1{font-size:clamp(44px,6.4vw,84px)}
+.hero h1{font-size:clamp(44px,5.4vw,72px)}
+.hero .id{display:flex;align-items:flex-end;gap:clamp(18px,2.4vw,28px);flex-wrap:wrap}
+.hero .me{display:block;flex:none;width:clamp(128px,13vw,168px);height:auto;aspect-ratio:4/5;border-radius:18px;object-fit:cover;box-shadow:0 0 0 1px var(--line)}
 .hero .role{font-size:clamp(20px,2.2vw,26px);margin:18px 0 14px;color:var(--ink)}
 .hero p{color:var(--soft);max-width:34em;margin:0 0 28px;font-size:17px}
 .hero .acts{display:flex;flex-wrap:wrap;gap:10px}
@@ -66,9 +78,12 @@ nav .links a:hover{color:var(--ink)}
 </style>
 <header class="hero"><div class="w">
   <div>
-    <h1>Larissa Silva</h1>
+    <div class="id">
+      <img class="me" src="foto-larissa.jpg" alt="Foto de Larissa Silva" width="168" height="210">
+      <h1>Larissa Silva</h1>
+    </div>
     <div class="role">Analista de dados</div>
-    <p>Transformo regras de negócio em SQL, painéis e sistemas que as áreas usam no dia a dia. Nos últimos anos, na Sankhya, levei apurações fiscais, bonificações e cálculos de saving de planilhas manuais para motores dentro do sistema.</p>
+    <p>Transformo regras de negócio em SQL, painéis e sistemas que as áreas usam no dia a dia. Nos últimos anos, levei apurações fiscais, bonificações e cálculos de saving de planilhas manuais para motores dentro do sistema da empresa.</p>
     <div class="acts"><a class="btn main" href="#projetos">Ver projetos</a><a class="btn" href="#contato">Falar comigo</a></div>
   </div>
   <div class="term" aria-label="Consulta que lista os projetos do portfólio">
@@ -143,17 +158,42 @@ nav .links a:hover{color:var(--ink)}
 @media(max-width:860px){.about{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:560px){.facts{grid-template-columns:minmax(0,1fr)}}
 </style>
+<style>
+.skills{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:32px 48px}
+.skills h3{font-size:15px;font-weight:600;letter-spacing:0;margin-bottom:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips span{font-size:14.5px;padding:7px 14px;border-radius:999px;background:var(--card);border:1px solid var(--line)}
+.chips.dim span{color:var(--soft);background:transparent}
+.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:clamp(40px,6vw,64px);border-top:1px solid var(--line)}
+.how div{padding:24px 24px 0 0}
+.how div+div{padding-left:24px;border-left:1px solid var(--line)}
+.how h3{font-size:20px;margin-bottom:10px}
+.how p{margin:0;color:var(--soft)}
+@media(max-width:860px){.skills,.how{grid-template-columns:minmax(0,1fr)}.how div+div{padding-left:0;border-left:0;border-top:1px solid var(--line)}}
+</style>
+<section class="sec" id="competencias"><div class="w">
+  <div class="intro"><h2>Competências</h2><p>As ferramentas que usei no trabalho, separadas das que conheço da faculdade, e o jeito como costumo trabalhar com as áreas.</p></div>
+  <div class="skills">
+    <div><h3>Banco de dados e SQL</h3><div class="chips"><span>SQL Oracle</span><span>PL/SQL</span><span>Views e procedures</span><span>CTEs</span><span>Otimização de consultas</span><span>Regras de negócio em SQL</span></div></div>
+    <div><h3>BI e sistemas</h3><div class="chips"><span>Mitra Agent Studio</span><span>Mitra Analytics Studio</span><span>Componentes em HTML e JavaScript</span><span>Chart.js</span><span>Prototipação de telas</span><span>Google Sheets</span></div></div>
+    <div><h3>Processos e métodos</h3><div class="chips"><span>Lean Six Sigma (DMAIC)</span><span>SIPOC</span><span>Pareto</span><span>Carta de controle</span><span>Mapeamento de processos</span><span>Documentação de indicadores</span></div></div>
+    <div><h3>IA no trabalho</h3><div class="chips"><span>Claude</span><span>ChatGPT</span><span>Agentes no Gemini Enterprise</span></div><h3 style="margin-top:24px">Na faculdade</h3><div class="chips dim"><span>Python</span><span>R</span><span>Metabase</span><span>Modelagem dimensional</span></div></div>
+  </div>
+  <div class="how">
+    <div><h3>Traduzo negócio em regra</h3><p>Levei a apuração da Lei do Bem de um processo manual e anual para um motor com memória de cálculo que qualquer pessoa consegue auditar.</p></div>
+    <div><h3>Conduzo projetos em grupo</h3><p>Liderei o projeto Lean Six Sigma sobre horas bonificadas, do levantamento dos dados até o sistema de aprovação.</p></div>
+    <div><h3>Explico para quem não é técnico</h3><p>Apresento protótipos e telas às áreas para validar o fluxo antes de construir, o que evita retrabalho depois.</p></div>
+  </div>
+</div></section>
+
 <section class="sec" id="sobre"><div class="w about">
   <div>
     <h2>Sobre</h2>
     <p class="lead">Gosto da parte em que uma regra que só existia na cabeça de alguém vira uma consulta que qualquer pessoa consegue auditar.</p>
   </div>
   <div class="facts">
-    <div><h3>Experiência</h3><p><strong>Sankhya</strong><br>Analista de Dados Pleno, Inteligência de Dados, na Diretoria de Eficiência Operacional, até dezembro de 2026.</p></div>
+    <div><h3>Experiência</h3><p><strong>Sankhya</strong><br>Analista de Dados Pleno, Inteligência de Dados, na Diretoria de Eficiência Operacional, até dezembro de 2026.</p><p style="margin-top:10px">Trabalhei junto ao time de sustentação do sistema otimizando views e consultas no Oracle.</p></div>
     <div><h3>Formação</h3><p><strong>Sistemas de Informação</strong>, Cruzeiro do Sul Virtual, 2025<br><strong>Gestão da Informação</strong>, Universidade Federal de Uberlândia, 2024</p></div>
-    <div><h3>No dia a dia</h3><ul><li>SQL no Oracle: consultas, views, procedures e CTEs</li><li>Otimização de objetos de banco com o time de sustentação</li><li>Mitra: Agent Studio e Analytics Studio</li><li>Componentes de BI em HTML e JavaScript</li><li>IA no trabalho: Claude, ChatGPT e agentes no Gemini Enterprise</li></ul></div>
-    <div><h3>Métodos</h3><ul><li>Lean Six Sigma (DMAIC), em projeto conduzido em grupo</li><li>SIPOC, Pareto e carta de controle</li><li>Mapeamento e redesenho de processos</li><li>Documentação de indicadores</li></ul></div>
-    <div><h3>Na faculdade</h3><p>Python, R, Metabase e modelagem dimensional.</p></div>
   </div>
 </div></section>
 
@@ -268,6 +308,14 @@ document.addEventListener('click',e=>{
 document.getElementById('dlgc').addEventListener('click',()=>dlg.close());
 dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
 dlg.addEventListener('close',()=>{v.innerHTML=''});
+
+const root=document.documentElement,tb=document.getElementById('tema'),tt=document.getElementById('temat');
+const atual=()=>root.dataset.theme||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');
+const rotulo=()=>{const d=atual()==='dark';tt.textContent=d?'Tema claro':'Tema escuro';tb.setAttribute('aria-label',d?'Mudar para o tema claro':'Mudar para o tema escuro')};
+try{const s=localStorage.getItem('tema');if(s==='light'||s==='dark')root.dataset.theme=s}catch(e){}
+rotulo();
+tb.addEventListener('click',()=>{const n=atual()==='dark'?'light':'dark';root.dataset.theme=n;try{localStorage.setItem('tema',n)}catch(e){}rotulo()});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',rotulo);
 }
 </script>
 </body>
