@@ -1,0 +1,518 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Parametrizações — motor da Lei do Bem</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#F5F7FA;--surface:#FFFFFF;--sunk:#F1F4F8;--ink:#0F172A;--ink2:#475569;--muted:#64748B;--line:#E2E8F0;--line2:#EEF2F6;
+  --accent:#15803D;--accent-soft:#E7F5EC;--draft:#B45309;--draft-soft:#FDF3E3;--bad:#B91C1C;--bad-soft:#FDECEC;--info:#1D4ED8;--info-soft:#EAF0FD;
+  --chip:#F1F5F9;color-scheme:light;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0E131C;--surface:#151C28;--sunk:#111722;--ink:#E5EAF1;--ink2:#B3BDCB;--muted:#8693A6;--line:#273246;--line2:#1E2737;
+  --accent:#4ADE80;--accent-soft:#14301F;--draft:#F2B45A;--draft-soft:#3A2A12;--bad:#F87171;--bad-soft:#3A1B1B;--info:#8DB0F7;--info-soft:#1B2740;--chip:#1E2737;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0E131C;--surface:#151C28;--sunk:#111722;--ink:#E5EAF1;--ink2:#B3BDCB;--muted:#8693A6;--line:#273246;--line2:#1E2737;
+  --accent:#4ADE80;--accent-soft:#14301F;--draft:#F2B45A;--draft-soft:#3A2A12;--bad:#F87171;--bad-soft:#3A1B1B;--info:#8DB0F7;--info-soft:#1B2740;--chip:#1E2737;color-scheme:dark}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:14.5px/1.5 Inter,system-ui,-apple-system,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--info);outline-offset:2px}
+.wrap{max-width:1320px;margin:0 auto;padding:22px 28px 120px}
+header.top{display:flex;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-bottom:18px}
+h1{font-size:22px;margin:0;font-weight:600;letter-spacing:-.01em}
+.lead{color:var(--ink2);margin:4px 0 0;max-width:70ch}
+.sp{flex:1}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.field-inline{display:flex;flex-direction:column;gap:3px;font-size:12px;color:var(--muted)}
+.field-inline input,.field-inline select{padding:6px 10px;border:1px solid var(--line);border-radius:7px;background:var(--surface);font-size:14px}
+.btn{border:1px solid var(--line);background:var(--surface);padding:7px 14px;border-radius:7px;cursor:pointer;font-size:14px;display:inline-flex;gap:6px;align-items:center}
+.btn:hover{border-color:var(--ink2)}
+.btn.pri{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--ink2)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+/* pipeline */
+.pipe{display:grid;grid-template-columns:repeat(5,1fr);gap:0;background:var(--surface);border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-bottom:18px}
+.pipe button{border:0;background:transparent;text-align:left;padding:12px 16px 12px 18px;cursor:pointer;position:relative;border-right:1px solid var(--line2)}
+.pipe button:last-child{border-right:0}
+.pipe button .n{font-size:12px;color:var(--muted)}
+.pipe button .t{display:block;font-weight:600;font-size:14px;margin-top:1px}
+.pipe button .d{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+.pipe button.on{background:var(--ink);color:var(--surface)}
+.pipe button.on .n,.pipe button.on .d{color:var(--surface);opacity:.75}
+.badges{position:absolute;top:10px;right:10px;display:flex;gap:4px}
+.dot{font-size:11px;padding:0 6px;border-radius:9px;line-height:17px}
+.dot.dr{background:var(--draft-soft);color:var(--draft)} .dot.w{background:var(--bad-soft);color:var(--bad)}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:20px;align-items:start}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px 20px;margin-bottom:14px}
+.card.draft{border-color:var(--draft);box-shadow:inset 3px 0 0 var(--draft)}
+.card.hl{animation:hl 1.6s ease}
+@keyframes hl{0%{box-shadow:0 0 0 3px var(--info)}100%{box-shadow:0 0 0 0 transparent}}
+.ch{display:flex;gap:10px;align-items:flex-start}
+.ch h3{margin:0;font-size:15.5px;font-weight:600}
+.code{font-size:12px;color:var(--muted)}
+.help{color:var(--ink2);font-size:13.5px;margin:6px 0 12px;max-width:72ch}
+.role{font-size:12px;padding:2px 8px;border-radius:9px;background:var(--chip);color:var(--ink2);white-space:nowrap}
+.role.lock{background:var(--sunk);color:var(--muted)}
+.tagd{font-size:12px;padding:2px 8px;border-radius:9px;background:var(--draft-soft);color:var(--draft);white-space:nowrap}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.opt{border:1px solid var(--line);border-radius:9px;padding:12px 14px;cursor:pointer;background:var(--surface);text-align:left}
+.opt:hover{border-color:var(--ink2)}
+.opt.on{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.opt b{display:block;font-weight:600;font-size:14px;margin-bottom:3px}
+.opt span{font-size:13px;color:var(--ink2)}
+.opt .ex{display:block;margin-top:8px;font-size:12.5px;color:var(--muted)}
+.opt[disabled]{cursor:not-allowed;opacity:.7}
+.num{display:flex;align-items:center;gap:8px}
+.num input{width:110px;padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:var(--surface)}
+.num .u{color:var(--muted);font-size:13px}
+.tl{display:flex;gap:6px;flex-wrap:wrap;margin-top:12px;padding-top:10px;border-top:1px dashed var(--line);font-size:12.5px;color:var(--muted);align-items:center}
+.tl .v{background:var(--sunk);border-radius:6px;padding:2px 8px;color:var(--ink2)}
+.tl .v.cur{background:var(--accent-soft);color:var(--accent)}
+.warn{display:flex;gap:10px;background:var(--bad-soft);color:var(--ink);border-radius:8px;padding:10px 12px;font-size:13.5px;margin-top:12px}
+.warn.i{background:var(--info-soft)}
+.warn b{font-weight:600}
+.warn .ic{color:var(--bad);font-weight:700} .warn.i .ic{color:var(--info)}
+/* formula builder */
+.formula{display:flex;flex-wrap:wrap;align-items:center;gap:8px;background:var(--sunk);border-radius:9px;padding:12px 14px;margin:4px 0 10px}
+.formula .op{color:var(--muted);font-weight:500}
+.tok{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:7px;padding:4px 8px;font-size:13.5px}
+.tok select,.tok input{border:0;background:transparent;padding:0;font-size:13.5px}
+.tok input{width:82px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chipt{border:1px solid var(--line);border-radius:16px;padding:4px 10px;font-size:13px;cursor:pointer;background:var(--surface)}
+.chipt.on{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.chipt small{opacity:.7;margin-left:4px}
+.chipt:disabled{cursor:not-allowed}
+.calc{font-size:13px;color:var(--ink2)}
+.calc b{color:var(--ink);font-weight:600}
+.presets{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:0 0 8px;font-size:12.5px;color:var(--muted)}
+.presets button{font-size:12px;border:1px dashed var(--line);background:transparent;border-radius:6px;padding:2px 8px;cursor:pointer;color:var(--ink2)}
+/* event buckets */
+.tray{border:1.5px dashed var(--bad);background:var(--bad-soft);border-radius:10px;padding:14px 16px;margin-bottom:14px}
+.tray h3{margin:0 0 4px;font-size:15px}
+.buckets{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:12px}
+.bucket{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px;min-height:90px}
+.bucket.over{border-color:var(--info);background:var(--info-soft)}
+.bucket h4{margin:0;font-size:14px;font-weight:600;display:flex;gap:8px;align-items:baseline}
+.bucket h4 small{font-weight:400;color:var(--muted);font-size:12px}
+.bucket p{margin:2px 0 8px;font-size:12.5px;color:var(--muted)}
+.ev{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:center;padding:7px 8px;border-radius:7px;border:1px solid var(--line2);margin-top:6px;cursor:grab;background:var(--surface);font-size:13.5px}
+.ev:hover{border-color:var(--ink2)}
+.ev.draft{border-color:var(--draft);background:var(--draft-soft)}
+.ev .c{font-weight:600;color:var(--ink2)}
+.ev .v{font-size:12px;color:var(--muted);white-space:nowrap}
+.ev.sel{outline:2px solid var(--info)}
+.editor{border:1px solid var(--info);border-radius:10px;padding:14px 16px;background:var(--surface);margin-bottom:14px}
+.erow{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:10px}
+.f label{display:block;font-size:12.5px;color:var(--ink2);margin-bottom:4px}
+.f select,.f input,.f textarea{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:var(--surface)}
+.f small{display:block;color:var(--muted);font-size:12px;margin-top:3px}
+.search{position:relative}
+.search input{width:300px;max-width:100%;padding:7px 10px 7px 32px;border:1px solid var(--line);border-radius:7px;background:var(--surface)}
+.search svg{position:absolute;left:10px;top:9px;width:15px;height:15px;stroke:var(--muted)}
+.results{background:var(--surface);border:1px solid var(--line);border-radius:10px;margin-bottom:14px;overflow:hidden}
+.results button{display:flex;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line2);background:transparent;padding:10px 14px;gap:10px;cursor:pointer;align-items:center}
+.results button:hover{background:var(--sunk)}
+/* proof panel */
+aside.proof{position:sticky;top:calc(16px + env(safe-area-inset-top,0px))}
+.proof .card{padding:16px 16px}
+.proof h3{margin:0 0 2px;font-size:15px}
+.proof select{width:100%;padding:7px 10px;border:1px solid var(--line);border-radius:7px;background:var(--surface);margin:8px 0 10px}
+.pt{width:100%;border-collapse:collapse;font-size:13px}
+.pt td,.pt th{padding:5px 4px;border-bottom:1px solid var(--line2);text-align:right}
+.pt th{font-weight:500;color:var(--muted);font-size:12px}
+.pt td:first-child,.pt th:first-child{text-align:left;color:var(--ink2)}
+.pt tr.t td{font-weight:600;color:var(--ink);border-bottom:1px solid var(--line)}
+.pt .dl{color:var(--draft);font-weight:600}
+.pt .z{color:var(--muted)}
+.pnote{font-size:12px;color:var(--muted);margin-top:8px}
+/* draft bar */
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--ink);color:var(--surface);padding:12px 28px calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:12px;align-items:center;z-index:30;transform:translateY(110%);transition:transform .2s}
+.bar.show{transform:none}
+.bar .btn{background:transparent;color:var(--surface);border-color:rgba(255,255,255,.35)}
+.bar .btn.pri{background:var(--surface);color:var(--ink);border-color:var(--surface)}
+.ro{background:var(--info-soft);border-radius:9px;padding:10px 14px;margin-bottom:14px;font-size:13.5px;display:flex;gap:10px;align-items:center}
+dialog{border:1px solid var(--line);border-radius:12px;background:var(--surface);color:var(--ink);width:min(760px,94vw);padding:0;max-height:90vh}
+dialog::backdrop{background:rgba(8,12,20,.5)}
+.dh{padding:16px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center}
+.dh h2{margin:0;font-size:17px;font-weight:600}
+.db{padding:16px 20px;overflow:auto;max-height:calc(90vh - 130px)}
+.df{padding:12px 20px;border-top:1px solid var(--line);display:flex;gap:10px;justify-content:flex-end;align-items:center}
+.sec{font-size:13px;font-weight:600;margin:16px 0 8px}
+.sec:first-child{margin-top:0}
+table.t{width:100%;border-collapse:collapse;font-size:13.5px}
+table.t th{text-align:left;font-weight:500;color:var(--muted);font-size:12px;padding:6px 8px;border-bottom:1px solid var(--line)}
+table.t td{padding:7px 8px;border-bottom:1px solid var(--line2);vertical-align:top}
+table.t .n{text-align:right}
+.up{color:var(--bad)} .down{color:var(--accent)}
+.kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.kpi{background:var(--sunk);border-radius:9px;padding:10px 12px}
+.kpi .l{font-size:12px;color:var(--muted)} .kpi .v{font-size:18px;font-weight:600}
+.hist{border-left:2px solid var(--line);padding:0 0 14px 14px;margin-left:6px;position:relative}
+.hist::before{content:"";position:absolute;left:-6px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.hist small{color:var(--muted)}
+.toast{position:fixed;bottom:calc(76px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--surface);padding:9px 16px;border-radius:7px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:40}
+.toast.show{opacity:1}
+.tw{overflow-x:auto}
+@media (max-width:1050px){.layout{grid-template-columns:1fr}aside.proof{position:static}.pipe{grid-template-columns:1fr 1fr}.pipe button{border-bottom:1px solid var(--line2)}}
+@media (max-width:640px){.wrap{padding:16px 14px 130px}.pipe{grid-template-columns:1fr}.kpis{grid-template-columns:1fr}.bar{padding-left:14px;padding-right:14px;flex-wrap:wrap}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div><h1>Parametrizações</h1><p class="lead">Como a folha vira custo de P&D e benefício fiscal. Cada mudança entra como rascunho, é testada no exemplo ao lado e só passa a valer quando publicada, com data de vigência e motivo.</p></div>
+    <span class="sp"></span>
+    <div class="ctl">
+      <label class="field-inline">Configuração vigente em<input type="date" id="viewDate"></label>
+      <label class="field-inline">Você está como<select id="roleSel"><option>Contabilidade</option><option>Administrador</option></select></label>
+      <button class="btn" id="histBtn" style="align-self:flex-end">Histórico</button>
+    </div>
+  </header>
+  <nav class="pipe" id="pipe" aria-label="Etapas do motor"></nav>
+  <div class="layout">
+    <main id="main"></main>
+    <aside class="proof" id="proof"></aside>
+  </div>
+</div>
+<div class="bar" id="bar"></div>
+<dialog id="dlg"></dialog>
+<div class="toast" id="toast"></div>
+<script>
+const TODAY='2026-11-10';
+const FECHADOS=['2026-07','2026-08','2026-09','2026-10'];
+const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL',minimumFractionDigits:2,maximumFractionDigits:2});
+const brl0=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+const nf=(v,d=2)=>v.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const dmy=s=>s.split('-').reverse().join('/');
+const my=s=>{const [y,m]=s.split('-');return ['','jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][+m]+'/'+y.slice(2)};
+const clone=o=>JSON.parse(JSON.stringify(o));
+const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+const sum=(a,f=x=>x)=>a.reduce((s,x)=>s+f(x),0);
+
+/* alíquotas vindas da folha da empresa (somente leitura aqui) */
+const ALIQ={inss:{code:'PERCINSS',n:'INSS patronal',v:20},rat:{code:'FATORFAP × TAXASEG',n:'RAT ajustado',v:2},terc:{code:'TAXAGRPS',n:'Terceiros',v:5.8},fgts:{code:'PERPAGTOFGTS',n:'FGTS',v:8}};
+const BASES={sal:'Salário',he:'Horas extras',dsr:'DSR',plr:'PLR'};
+const COMPS=[
+ {k:'sal',n:'Salário',d:'Remuneração fixa do mês'},
+ {k:'he',n:'Horas extras',d:'Extras, adicionais e sobreaviso'},
+ {k:'dsr',n:'DSR',d:'Descanso semanal sobre extras'},
+ {k:'plr',n:'PLR',d:'Tratada conforme a regra de competência'},
+ {k:'fora',n:'Não entra no cálculo',d:'Descontos, rescisórias e o que já é coberto por provisão'},
+ {k:'excl',n:'Exclui a pessoa',d:'Se aparecer no mês, a pessoa sai do cálculo'}];
+const CN=Object.fromEntries(COMPS.map(c=>[c.k,c.n]));
+const EVENTOS=[
+ [1,'Salário mensal','sal','+',false,1820400],[2,'Salário proporcional (admissão/desligamento)','sal','+',false,64210],[320,'Gratificação de função','sal','+',false,38400],
+ [52,'Quitação B.H. 100%','he','+',true,21430],[61,'Adicional noturno 50%','he','+',true,4210],[65,'Hora extra normal 75% diurno','he','+',true,48920],[89,'Horas de sobreaviso','he','+',true,12880],
+ [99,'DSR horas extras 100','dsr','+',true,4120],[153,'DSR horas extras 75','dsr','+',true,9870],
+ [300,'PLR','plr','+',false,0],
+ [13,'Férias (remuneração)','fora','+',false,152300],[14,'1/3 constitucional de férias','fora','+',false,50760],[450,'13º salário (pagamento)','fora','+',false,0],
+ [401,'Aviso prévio indenizado','fora','+',false,31200],[402,'Multa rescisória FGTS 40%','fora','+',false,18050],[500,'Desconto INSS do empregado','fora','-',false,188300],[510,'Desconto vale-transporte','fora','-',false,9300],
+ [58,'Pró-labore','excl','0',false,96000],
+ [412,'Bônus de retenção',null,'+',false,72000],[530,'Ajuda de custo home office',null,'+',false,14300]];
+const EVD=Object.fromEntries(EVENTOS.map(e=>[e[0],{code:e[0],n:e[1],mat:e[5]}]));
+
+/* catálogo de parâmetros: cada um com dono, ajuda e vigências */
+const P0={};
+const def=(k,o)=>P0[k]=o;
+EVENTOS.forEach(([c,n,comp,s,z])=>{ if(comp) def('evt.'+c,{step:1,kind:'evt',label:c+' — '+n,role:'Contabilidade',versions:[{ini:'2026-01-01',val:{comp,sinal:s,zera:false}},...(z?[{ini:'2026-07-01',val:{comp,sinal:s,zera:true}}]:[])]});
+  else def('evt.'+c,{step:1,kind:'evt',label:c+' — '+n,role:'Contabilidade',versions:[]}); });
+def('geral.plr',{step:1,label:'Competência da PLR',code:'TRATAMENTO_PLR',role:'Contabilidade',help:'Em que mês o custo da PLR é reconhecido. A PLR remunera o exercício anterior: concentrá-la no mês do pagamento faz o ativo depender de quais projetos estavam abertos naquele mês.',versions:[{ini:'2026-01-01',val:'pagamento'}]});
+def('enc.inss',{step:2,label:'INSS patronal',code:'INSS',role:'Contabilidade',help:'Encargo sobre a remuneração do mês.',versions:[{ini:'2026-01-01',val:{base:['sal','he','dsr'],aliq:['inss','rat','terc'],sal:'integral'}},{ini:'2026-07-01',val:{base:['sal','he','dsr'],aliq:['inss','rat','terc'],sal:'proporcional'}}]});
+def('enc.fgts',{step:2,label:'FGTS',code:'FGTS',role:'Contabilidade',help:'Encargo sobre a remuneração do mês.',versions:[{ini:'2026-01-01',val:{base:['sal','he','dsr'],aliq:['fgts'],sal:'integral'}},{ini:'2026-07-01',val:{base:['sal','he','dsr'],aliq:['fgts'],sal:'proporcional'}}]});
+def('enc.prov13',{step:2,label:'Provisão de 13º',code:'PROV_13',role:'Contabilidade',help:'Parcela mensal do 13º, com os encargos que incidem sobre ele.',versions:[{ini:'2026-01-01',val:{frac:'1/12',aliq:['rat','terc','fgts'],sal:'integral'}}]});
+def('enc.provFer',{step:2,label:'Provisão de férias',code:'PROV_FERIAS',role:'Contabilidade',help:'Parcela mensal das férias + 1/3, com os encargos que incidem sobre ela.',versions:[{ini:'2026-01-01',val:{frac:'1/12/3',aliq:['inss','rat','terc','fgts'],sal:'integral'}},{ini:'2026-07-01',val:{frac:'4/36',aliq:['inss','rat','terc','fgts'],sal:'integral'}}]});
+def('enc.minDias',{step:2,label:'Mínimo de dias de vínculo para provisionar',code:'MIN_DIAS_PROVISAO',role:'Contabilidade',help:'Quem tem menos dias de vínculo no mês não recebe provisão de 13º nem de férias naquele mês.',unit:'dias',versions:[{ini:'2026-01-01',val:15}]});
+def('geral.divisor',{step:3,label:'Divisor do valor-hora',code:'DIVISOR_VALOR_HORA',role:'Administrador',help:'Quantas horas a pessoa tinha disponíveis no mês. É o denominador do valor-hora e da % atribuída ao P&D.',versions:[{ini:'2026-01-01',val:'mes'},{ini:'2026-07-01',val:'vinculo'}]});
+def('geral.jornada',{step:3,label:'Horas por dia útil',code:'JORNADA_DIA',role:'Contabilidade',help:'Multiplica os dias úteis para chegar às horas disponíveis.',unit:'h',versions:[{ini:'2026-01-01',val:8}]});
+def('geral.limite',{step:3,label:'Limite de horas por pessoa/dia',code:'LIMITE_DIA',role:'Contabilidade',help:'Dias com mais horas registradas que o limite são reduzidos proporcionalmente.',unit:'h',versions:[{ini:'2026-01-01',val:24},{ini:'2026-07-01',val:12}]});
+def('geral.rateio',{step:3,label:'Rateio diário entre cards',code:'RATEIO_DIARIO',role:'Desenvolvimento',help:'Como as horas do dia são divididas quando a pessoa atua em mais de um card.',versions:[{ini:'2026-01-01',val:'card'}]});
+def('aloc.raci',{step:4,label:'Percentual por papel no RACI',code:'RACI_PCT',role:'Contabilidade',help:'Usado só para quem não aponta horas nem tem alocação declarada no mês.',versions:[{ini:'2026-01-01',val:{R:20,A:10,C:5,I:0}}]});
+def('aloc.fontes',{step:4,label:'Ordem das fontes de horas',code:'PRIORIDADE_FONTE',role:'Desenvolvimento',help:'Para cada pessoa e mês, usa-se a primeira fonte disponível. As fontes não se somam.',versions:[{ini:'2026-01-01',val:['apont','pmo','raci']}]});
+def('ben.exclusao',{step:5,label:'Exclusão base',code:'PCT_EXCLUSAO',role:'Contabilidade',help:'Lei 11.196/2005, art. 19: percentual dos dispêndios de P&D excluído do lucro real.',unit:'%',versions:[{ini:'2026-01-01',val:60}]});
+def('ben.adicional',{step:5,label:'Exclusão adicional por aumento de pesquisadores',code:'PCT_EXCLUSAO_ADIC',role:'Contabilidade',help:'Adicional pelo aumento do número de pesquisadores dedicados em relação ao ano anterior.',versions:[{ini:'2026-01-01',val:0}]});
+def('ben.aliquota',{step:5,label:'Alíquota de IRPJ + CSLL',code:'ALIQ_IRPJ_CSLL',role:'Contabilidade',help:'15% IRPJ + 10% adicional + 9% CSLL.',unit:'%',versions:[{ini:'2026-01-01',val:34}]});
+
+const STEPS=[[1,'Folha','Quais eventos entram e como'],[2,'Encargos e provisões','O que se soma à remuneração'],[3,'Horas e valor-hora','Quantas horas o mês tinha'],[4,'Alocação','De onde vêm as horas de P&D'],[5,'Benefício','Do dispêndio ao imposto']];
+
+/* ---- estado ---- */
+const store={get(k,d){try{const v=localStorage.getItem('pz.'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('pz.'+k,JSON.stringify(v))}catch(e){}}};
+let PR=store.get('params',null)||clone(P0);
+let HIST=store.get('hist',null)||[
+ {at:'2026-06-28',vig:'2026-07-01',autor:'Larissa (Administrador)',motivo:'Correções de regra a partir de 01/07/2026: vínculo, calendário, proporcionalização e limite diário.',mud:['Divisor do valor-hora: dias úteis do mês → dias úteis do vínculo','INSS e FGTS: salário integral → proporcional','Provisão de férias: 1/12/3 → 4/36','Limite por pessoa/dia: 24 h → 12 h','Horas extras e DSR passam a zerar no desligamento']}];
+let draft=store.get('draft',{});
+let st={step:1,view:TODAY,role:'Contabilidade',q:'',selEv:null,ex:0,hl:null};
+const saveAll=()=>{store.set('params',PR);store.set('hist',HIST);store.set('draft',draft)};
+
+const verAt=(k,date)=>{const vs=PR[k].versions.filter(v=>v.ini<=date).sort((a,b)=>a.ini<b.ini?-1:1);return vs[vs.length-1]||null};
+const pub=(k,date=st.view)=>{const v=verAt(k,date);return v?v.val:null};
+const cur=k=>k in draft?draft[k]:pub(k);
+const editable=k=>st.view===TODAY&&(PR[k].role==='Contabilidade'||(PR[k].role==='Administrador'&&st.role==='Administrador'));
+function setDraft(k,v){if(!editable(k))return;const p=pub(k,TODAY);if(same(v,p))delete draft[k];else draft[k]=v;store.set('draft',draft);render()}
+function evalFrac(s){const parts=String(s).replace(/\s/g,'').split(/([×x*\/])/);let v=parseFloat((parts[0]||'').replace(',','.'));if(!isFinite(v))return null;
+  for(let i=1;i<parts.length;i+=2){const n=parseFloat((parts[i+1]||'').replace(',','.'));if(!isFinite(n)||n===0)return null;v=parts[i]==='/'?v/n:v*n}return v}
+
+/* ---- exemplos (prova real) e população de simulação ---- */
+const EX=[
+ {n:'Dev Pleno · abr/26 · com horas extras e PLR',salBase:9200,du:20,dv:20,fer:0,aus:0,deslig:false,hPD:140,plrAnual:18400,ev:{1:9200,65:1450.3,61:210,99:310.5,153:190.2,300:18400,500:-1012,13:0}},
+ {n:'Dev Sênior · set/26 · desligado no dia 16',salBase:12600,du:21,dv:11,fer:0,aus:0,deslig:true,hPD:70,plrAnual:25200,ev:{2:6600,65:980,52:1320,153:140,401:12600,402:6100}},
+ {n:'Analista · ago/26 · 10 dias de férias e bônus novo',salBase:7800,du:21,dv:21,fer:10,aus:4,deslig:false,hPD:76,plrAnual:15600,ev:{1:7800,13:2600,14:866.67,412:4000,89:320}},
+ {n:'Gerente · out/26 · pró-labore',salBase:24000,du:22,dv:22,fer:0,aus:0,deslig:false,hPD:40,plrAnual:0,ev:{58:24000}}];
+function rng(s){return()=>(s=(s*16807)%2147483647)/2147483647}
+const POP=(()=>{const r=rng(42),out=[];for(let p=0;p<36;p++){const sal=Math.round(5000+r()*14000);for(const m of [7,8,9,10]){const du={7:23,8:21,9:21,10:22}[m];const deslig=r()<.02;const dv=deslig?Math.round(du*r()):du;const fer=r()<.12?10:0;
+  const ev={};ev[deslig?2:1]=deslig?sal*dv/du:sal;if(r()<.45){ev[65]=Math.round(r()*1800);ev[153]=Math.round(ev[65]*.15)}if(r()<.2)ev[52]=Math.round(r()*1500);if(r()<.1)ev[89]=Math.round(r()*600);if(fer){ev[13]=sal/3;ev[14]=sal/9}if(r()<.08)ev[412]=Math.round(2000+r()*4000);if(m===8)ev[300]=sal*2;
+  out.push({salBase:sal,du,dv,fer,aus:r()<.3?Math.round(r()*12):0,deslig,hPD:Math.round(du*8*(.3+r()*.7)),plrAnual:sal*2,ev,mes:'2026-'+String(m).padStart(2,'0')})}}return out})();
+
+function motor(s,get){
+  const L={sal:0,he:0,dsr:0,plr:0,naoClass:0,naoClassEv:[]};let excl=false;
+  for(const [c,v] of Object.entries(s.ev)){const m=get('evt.'+c);
+    if(!m){L.naoClass+=v;L.naoClassEv.push(+c);continue}
+    if(m.comp==='excl'){if(v)excl=true;continue}
+    if(m.comp==='fora')continue;
+    if(s.deslig&&m.zera)continue;
+    const val=m.sinal==='-'?-Math.abs(v):m.sinal==='0'?0:v;
+    if(m.comp==='plr'){if(get('geral.plr')==='pagamento')L.plr+=val}else L[m.comp]+=val;}
+  if(get('geral.plr')==='provisao')L.plr=s.plrAnual/12;
+  const fator=s.dv/s.du;
+  const aliq=a=>sum(a,k=>ALIQ[k].v)/100;
+  const enc=k=>{const c=get(k);let b=sum(c.base,x=>L[x]);return b*aliq(c.aliq)};
+  L.inss=enc('enc.inss');L.fgts=enc('enc.fgts');
+  const prov=k=>{const c=get(k);if(s.dv<get('enc.minDias'))return 0;const f=evalFrac(c.frac)||0;const sb=c.sal==='integral'?s.salBase:s.salBase*fator;return sb*f*(1+aliq(c.aliq))};
+  L.p13=prov('enc.prov13');L.pfer=prov('enc.provFer');
+  L.total=L.sal+L.he+L.dsr+L.plr+L.inss+L.fgts+L.p13+L.pfer;
+  const j=get('geral.jornada');
+  L.hDisp=get('geral.divisor')==='mes'?s.du*j:Math.max(0,(s.dv-s.fer)*j-s.aus);
+  L.hPD=Math.min(s.hPD,L.hDisp);
+  L.vh=L.hDisp?L.total/L.hDisp:0;
+  L.ldb=excl?0:(L.hDisp?L.total*L.hPD/L.hDisp:0);
+  L.excl=excl;
+  L.benef=L.ldb*(get('ben.exclusao')+get('ben.adicional'))/100*get('ben.aliquota')/100;
+  return L;
+}
+const getPub=k=>pub(k), getCur=k=>cur(k);
+
+/* ---- verificações automáticas ---- */
+function checks(get){
+  const out=[];
+  const sem=EVENTOS.filter(e=>!get('evt.'+e[0]));
+  if(sem.length)out.push({step:1,lvl:'bad',t:`${sem.length} evento(s) da folha sem classificação`,d:sem.map(e=>e[0]+' '+e[1]).join(' · ')+'. Até serem classificados, ficam fora do cálculo.'});
+  ['enc.prov13','enc.provFer'].forEach(k=>{const c=get(k),f=evalFrac(c.frac);
+    if(f==null)out.push({step:2,lvl:'bad',t:PR[k].label+': fração inválida',d:'Use números separados por / ou ×, como 1/12 ou 1/12 × 4/3.'});
+    else{const dias=f*12*30;
+      if(k==='enc.provFer'&&dias<35)out.push({step:2,lvl:'bad',t:'Provisão de férias provisiona menos que um mês de férias por ano',d:`A fração ${c.frac} equivale a ${nf(dias,0)} dias de salário por ano. Férias + 1/3 dão 40 dias (1/12 × 4/3).`});
+      if(k==='enc.prov13'&&Math.abs(dias-30)>1)out.push({step:2,lvl:'bad',t:'Provisão de 13º diferente de um salário por ano',d:`A fração ${c.frac} equivale a ${nf(dias,0)} dias de salário por ano.`});}});
+  const a13=get('enc.prov13').aliq, afe=get('enc.provFer').aliq;
+  if(afe.includes('inss')&&!a13.includes('inss'))out.push({step:2,lvl:'info',t:'INSS patronal incide nas férias mas não no 13º',d:'Os dois são remuneração e costumam ter os mesmos encargos. Confirme se a diferença é intencional.'});
+  ['enc.inss','enc.fgts'].forEach(k=>{if(get(k).base.includes('plr'))out.push({step:2,lvl:'info',t:PR[k].label+' calculado sobre a PLR',d:'PLR paga conforme a Lei 10.101/2000 não tem incidência de INSS nem FGTS.'})});
+  if(get('geral.limite')<get('geral.jornada'))out.push({step:3,lvl:'bad',t:'Limite diário menor que a jornada',d:'Todo dia completo seria cortado.'});
+  const r=get('aloc.raci');if(r.R>50)out.push({step:4,lvl:'info',t:'Responsável no RACI acima de 50%',d:'Alocação por papel é estimativa; quanto mais pesa, mais frágil o dossiê.'});
+  return out;
+}
+
+/* ---- render ---- */
+function toast(t){const e=document.getElementById('toast');e.textContent=t;e.classList.add('show');clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove('show'),2000)}
+const roleTag=k=>{const r=PR[k].role;return r==='Desenvolvimento'?'<span class="role lock" title="Exige desenvolvimento">🔒 Só por desenvolvimento</span>':`<span class="role">Altera: ${r}${r==='Administrador'&&st.role!=='Administrador'?' 🔒':''}</span>`};
+function timeline(k,fmt){const vs=PR[k].versions.slice().sort((a,b)=>a.ini<b.ini?-1:1);if(!vs.length)return'';
+  const c=verAt(k,st.view);
+  return `<div class="tl">Vigências${vs.map((v,i)=>{const fim=vs[i+1]?dmy(prevDay(vs[i+1].ini)):'em aberto';return `<span class="v ${v===c?'cur':''}">${v.ini==='2026-01-01'?'início':dmy(v.ini)} → ${fim}: ${esc(fmt(v.val))}</span>`}).join('')}${k in draft?`<span class="tagd">rascunho: ${esc(fmt(draft[k]))}</span>`:''}</div>`}
+function prevDay(s){const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()-1);return d.toISOString().slice(0,10)}
+function cardHead(k,extra=''){return `<div class="ch"><div><h3>${PR[k].label}</h3><div class="code">${PR[k].code||''}</div></div><span class="sp"></span>${k in draft?'<span class="tagd">alterado</span>':''}${extra}${roleTag(k)}</div><p class="help">${PR[k].help||''}</p>`}
+function warnsFor(step){return checks(getCur).filter(c=>c.step===step&&!c.t.includes('sem classificação')).map(c=>`<div class="warn ${c.lvl==='info'?'i':''}"><span class="ic">${c.lvl==='info'?'i':'!'}</span><div><b>${c.t}</b><br>${esc(c.d)}</div></div>`).join('')}
+function optCards(k,opts,fmt){const v=cur(k),ed=editable(k);
+  return `<div class="opts">${opts.map(o=>`<button class="opt ${same(v,o.v)?'on':''}" ${ed&&!o.off?`onclick='setDraft("${k}",${JSON.stringify(o.v)})'`:'disabled'}><b>${o.t}</b><span>${o.d}</span>${o.ex?`<span class="ex">${o.ex}</span>`:''}</button>`).join('')}</div>`}
+function numField(k){const v=cur(k),ed=editable(k);return `<div class="num"><input type="number" step="0.5" value="${v}" ${ed?`onchange="setDraft('${k}',+this.value)"`:'disabled'} aria-label="${PR[k].label}"><span class="u">${PR[k].unit||''}</span></div>`}
+
+function stepFolha(){
+  const ed=editable('geral.plr');
+  const q=st.q.toLowerCase();
+  const evs=EVENTOS.filter(e=>!q||(e[0]+' '+e[1]).toLowerCase().includes(q));
+  const evRow=e=>{const k='evt.'+e[0],m=cur(k);return `<div class="ev ${k in draft?'draft':''} ${st.selEv===e[0]?'sel':''}" draggable="${editable(k)}" ondragstart="event.dataTransfer.setData('text',${e[0]})" onclick="st.selEv=${st.selEv===e[0]?'null':e[0]};render()" title="Clique para editar ou arraste para outra caixa"><span class="c">${e[0]}</span><span>${esc(e[1])}${m&&m.zera?' <span class="code">· zera no desligamento</span>':''}${m&&m.sinal==='-'?' <span class="code">· subtrai</span>':''}</span><span class="v">${e[5]?brl0(e[5]):'—'}</span></div>`};
+  const semCls=evs.filter(e=>!cur('evt.'+e[0]));
+  let editor='';
+  if(st.selEv!=null){const e=EVENTOS.find(x=>x[0]===st.selEv),k='evt.'+e[0],m=cur(k)||{comp:'',sinal:'+',zera:false},en=editable(k);
+    editor=`<div class="editor"><div class="ch"><div><h3>${e[0]} — ${esc(e[1])}</h3><div class="code">Total na folha da empresa em out/26: ${e[5]?brl0(e[5]):'sem lançamento'}</div></div><span class="sp"></span><button class="btn ghost" onclick="st.selEv=null;render()">Fechar</button></div>
+    <div class="erow"><div class="f"><label>Entra como</label><select ${en?'':'disabled'} onchange='setDraft("${k}",Object.assign(${JSON.stringify(m)},{comp:this.value}))'><option value="" ${!m.comp?'selected':''} disabled>Escolha…</option>${COMPS.map(c=>`<option value="${c.k}" ${m.comp===c.k?'selected':''}>${c.n}</option>`).join('')}</select></div>
+    <div class="f"><label>Efeito no valor</label><select ${en&&m.comp?'':'disabled'} onchange='setDraft("${k}",Object.assign(${JSON.stringify(m)},{sinal:this.value}))'>${[['+','Soma'],['-','Subtrai'],['0','Não altera (só identifica)']].map(([v,n])=>`<option value="${v}" ${m.sinal===v?'selected':''}>${n}</option>`).join('')}</select></div>
+    <div class="f"><label>No mês do desligamento</label><select ${en&&m.comp?'':'disabled'} onchange='setDraft("${k}",Object.assign(${JSON.stringify(m)},{zera:this.value==="1"}))'><option value="0" ${!m.zera?'selected':''}>Mantém o valor</option><option value="1" ${m.zera?'selected':''}>Zera o valor</option></select><small>Evita que verbas de saída inflem o último mês</small></div></div>
+    ${timeline(k,v=>CN[v.comp]+(v.zera?' · zera':''))}</div>`}
+  return `${semCls.length?`<div class="tray"><h3>${semCls.length} evento(s) novo(s) na folha sem classificação</h3><p class="help" style="margin:0 0 6px">Apareceram na folha e ainda não sabemos como tratar. Ficam fora do cálculo até alguém escolher a caixa — arraste para uma delas ou clique para classificar.</p>${semCls.map(evRow).join('')}</div>`:''}
+  ${editor}
+  <div class="buckets">${COMPS.map(c=>{const es=evs.filter(e=>{const m=cur('evt.'+e[0]);return m&&m.comp===c.k});
+    return `<div class="bucket" ondragover="event.preventDefault();this.classList.add('over')" ondragleave="this.classList.remove('over')" ondrop="dropEv(event,'${c.k}')"><h4>${c.n}<small>${es.length} evento(s)</small></h4><p>${c.d}</p>${es.map(evRow).join('')||'<p>Nenhum evento</p>'}</div>`}).join('')}</div>
+  <div class="card ${'geral.plr' in draft?'draft':''}" style="margin-top:14px">${cardHead('geral.plr')}
+  ${optCards('geral.plr',[{v:'pagamento',t:'No mês do pagamento',d:'O valor inteiro entra no mês em que foi pago.',ex:'No exemplo de abril: a PLR anual inteira cai em um mês.'},{v:'provisao',t:'Provisionar 1/12 por mês',d:'Distribui o valor anual igualmente em 12 competências.',ex:'Padrão contábil de competência; suaviza o pico.'}])}
+  ${timeline('geral.plr',v=>v==='pagamento'?'mês do pagamento':'1/12 por mês')}</div>`;
+}
+function dropEv(ev,comp){ev.preventDefault();ev.currentTarget.classList.remove('over');const c=+ev.dataTransfer.getData('text');const k='evt.'+c;if(!editable(k)){toast('Sem permissão para alterar');return}
+  const m=cur(k)||{sinal:'+',zera:false};setDraft(k,Object.assign({},m,{comp}));toast(c+' → '+CN[comp])}
+
+function builder(k){
+  const c=cur(k),ed=editable(k),isProv=k.startsWith('enc.prov'),ex=EX[st.ex],L=motor(ex,getCur);
+  const upd=patch=>`setDraft("${k}",Object.assign(${esc(JSON.stringify(c))},${patch}))`;
+  const chipsAliq=`<span class="chips">${Object.entries(ALIQ).map(([a,o])=>{const on=c.aliq.includes(a);const nv=on?c.aliq.filter(x=>x!==a):[...c.aliq,a];
+    return `<button class="chipt ${on?'on':''}" ${ed?`onclick='${upd(`{aliq:${JSON.stringify(nv)}}`)}'`:'disabled'} title="${o.code}">${o.n}<small>${nf(o.v,1)}%</small></button>`}).join('')}</span>`;
+  const somaAliq=sum(c.aliq,a=>ALIQ[a].v);
+  let f,calc;
+  if(isProv){const fv=evalFrac(c.frac);const sb=c.sal==='integral'?ex.salBase:ex.salBase*ex.dv/ex.du;
+    f=`<span class="tok"><select ${ed?`onchange='${upd('{sal:this.value}')}'`:'disabled'}><option value="integral" ${c.sal==='integral'?'selected':''}>Salário base integral</option><option value="proporcional" ${c.sal==='proporcional'?'selected':''}>Salário base proporcional aos dias</option></select></span><span class="op">×</span>
+    <span class="tok">fração <input value="${esc(c.frac)}" ${ed?`onchange='${upd('{frac:this.value}')}' oninput="this.nextElementSibling.textContent=fracTxt(this.value)"`:'disabled'} aria-label="Fração do salário"><span class="code">${fracTxt(c.frac)}</span></span>
+    <span class="op">× (1 +</span>${chipsAliq}<span class="op">)</span>`;
+    calc=fv==null?'':`No exemplo: ${brl(sb)} × ${nf(fv,6)} × ${nf(1+somaAliq/100,4)} = <b>${brl(k==='enc.prov13'?L.p13:L.pfer)}</b>`;
+  } else {
+    f=`<span class="op">(</span><span class="chips">${Object.entries(BASES).map(([b,n])=>{const on=c.base.includes(b);const nv=on?c.base.filter(x=>x!==b):[...c.base,b];return `<button class="chipt ${on?'on':''}" ${ed?`onclick='${upd(`{base:${JSON.stringify(nv)}}`)}'`:'disabled'}>${n}</button>`}).join('')}</span><span class="op">) ×</span>${chipsAliq}`;
+    const base=sum(c.base,b=>L[b]);calc=`No exemplo: ${brl(base)} × ${nf(somaAliq,1)}% = <b>${brl(k==='enc.inss'?L.inss:L.fgts)}</b>`;
+  }
+  const pres=isProv?`<div class="presets">Atalhos: ${[['1/12','13º — 1 salário/ano'],['1/12 × 4/3','Férias + 1/3 — 40 dias/ano']].map(([v,n])=>`<button ${ed?`onclick='${upd(`{frac:"${v}"}`)}'`:'disabled'}>${v} <span class="code">${n}</span></button>`).join('')}</div>`:'';
+  const fmt=v=>isProv?v.frac+' · '+v.aliq.map(a=>ALIQ[a].n).join(' + ')+' · '+v.sal:'('+v.base.map(b=>BASES[b]).join(' + ')+') × '+v.aliq.map(a=>ALIQ[a].n).join(' + ');
+  return `<div class="card ${k in draft?'draft':''}" id="c-${k}">${cardHead(k)}<div class="formula">${f}</div>${pres}<div class="calc">${calc}</div>${timeline(k,fmt)}</div>`;
+}
+function fracTxt(s){const v=evalFrac(s);return v==null?'inválida':`= ${nf(v,6)} · ${nf(v*12*30,0)} dias/ano`}
+function stepEncargos(){
+  return `<div class="warn i" style="margin:0 0 14px"><span class="ic">i</span><div>As alíquotas vêm do cadastro da folha da empresa (${Object.values(ALIQ).map(a=>a.code+' '+nf(a.v,1)+'%').join(' · ')}). Aqui você escolhe <b>quais</b> incidem em cada componente.</div></div>
+  ${warnsFor(2)}<div style="height:14px"></div>
+  ${['enc.inss','enc.fgts','enc.prov13','enc.provFer'].map(builder).join('')}
+  <div class="card ${'enc.minDias' in draft?'draft':''}">${cardHead('enc.minDias')}${numField('enc.minDias')}${timeline('enc.minDias',v=>v+' dias')}</div>`;
+}
+function stepHoras(){
+  const ex=EX[st.ex],j=cur('geral.jornada');
+  return `${warnsFor(3)}
+  <div class="card ${'geral.divisor' in draft?'draft':''}" id="c-geral.divisor">${cardHead('geral.divisor')}
+  ${optCards('geral.divisor',[{v:'mes',t:'Dias úteis do mês',d:'Todos os dias úteis do calendário da cidade, independentemente do vínculo.',ex:`No exemplo: ${ex.du} × ${j} h = ${nf(ex.du*j,0)} h`},
+    {v:'vinculo',t:'Dias úteis do vínculo, líquido',d:'Dias úteis em que a pessoa estava vinculada, menos férias e ausências.',ex:`No exemplo: (${ex.dv} − ${ex.fer}) × ${j} h − ${ex.aus} h = ${nf(Math.max(0,(ex.dv-ex.fer)*j-ex.aus),0)} h`}])}
+  ${!editable('geral.divisor')&&st.view===TODAY?'<p class="code" style="margin-top:8px">Esta escolha muda o método do cálculo e só o Administrador altera. Troque o perfil no topo para testar.</p>':''}
+  ${timeline('geral.divisor',v=>v==='mes'?'dias úteis do mês':'vínculo líquido')}</div>
+  <div class="card ${'geral.jornada' in draft?'draft':''}">${cardHead('geral.jornada')}${numField('geral.jornada')}${timeline('geral.jornada',v=>v+' h')}</div>
+  <div class="card ${'geral.limite' in draft?'draft':''}">${cardHead('geral.limite')}${numField('geral.limite')}${timeline('geral.limite',v=>v+' h')}</div>
+  <div class="card">${cardHead('geral.rateio')}${optCards('geral.rateio',[{v:'card',t:'Igual entre os cards do dia',d:'Horas do dia ÷ número de cards distintos.'},{v:'prop',t:'Proporcional ao tempo de cada card',d:'Exige registro de duração por card.',off:true,ex:'Disponível quando a fonte trouxer duração por card'}])}${timeline('geral.rateio',()=>'igual entre cards')}</div>`;
+}
+function stepAloc(){
+  const r=cur('aloc.raci'),ed=editable('aloc.raci');
+  return `${warnsFor(4)}
+  <div class="card">${cardHead('aloc.fontes')}
+  <div class="opts">${[['Hora apontada','Sistema de apontamento com projeto. Prova mais forte.'],['Alocação declarada','% mensal no plano de projetos × horas disponíveis.'],['Papel no RACI','% pelo papel. Prova mais fraca.']].map(([t,d],i)=>`<div class="opt" style="cursor:default"><b>${i+1}º ${t}</b><span>${d}</span></div>`).join('')}</div>${timeline('aloc.fontes',()=>'apontamento → PMO → RACI')}</div>
+  <div class="card ${'aloc.raci' in draft?'draft':''}">${cardHead('aloc.raci')}
+  <div class="opts">${[['R','Responsável'],['A','Aprovador'],['C','Consultado'],['I','Informado']].map(([p,n])=>`<div class="opt" style="cursor:default"><b>${n} (${p})</b><div class="num" style="margin-top:6px"><input type="number" min="0" max="100" value="${r[p]}" ${ed?`onchange='setDraft("aloc.raci",Object.assign(${JSON.stringify(r)},{${p}:+this.value}))'`:'disabled'}><span class="u">% das horas disponíveis</span></div></div>`).join('')}</div>
+  ${timeline('aloc.raci',v=>`R ${v.R}% · A ${v.A}% · C ${v.C}% · I ${v.I}%`)}</div>`;
+}
+function stepBen(){
+  const t=cur('ben.exclusao')+cur('ben.adicional'),a=cur('ben.aliquota');
+  return `<div class="card"><div class="formula" style="font-size:15px"><span class="tok">Dispêndio elegível</span><span class="op">×</span><span class="tok">${t}% de exclusão</span><span class="op">×</span><span class="tok">${a}% de alíquota</span><span class="op">=</span><span class="tok"><b>${nf(t*a/100,2)}% do dispêndio volta como imposto não pago</b></span></div></div>
+  <div class="card ${'ben.exclusao' in draft?'draft':''}">${cardHead('ben.exclusao')}${numField('ben.exclusao')}${timeline('ben.exclusao',v=>v+'%')}</div>
+  <div class="card ${'ben.adicional' in draft?'draft':''}">${cardHead('ben.adicional')}${optCards('ben.adicional',[{v:0,t:'Sem adicional',d:'Número de pesquisadores não aumentou.'},{v:10,t:'+10%',d:'Aumento de até 5% no número de pesquisadores.'},{v:20,t:'+20%',d:'Aumento acima de 5% no número de pesquisadores.'}])}${timeline('ben.adicional',v=>'+'+v+'%')}</div>
+  <div class="card ${'ben.aliquota' in draft?'draft':''}">${cardHead('ben.aliquota')}${numField('ben.aliquota')}${timeline('ben.aliquota',v=>v+'%')}</div>`;
+}
+function searchResults(){
+  const q=st.q.toLowerCase();if(!q)return'';
+  const hits=Object.entries(PR).filter(([k,p])=>!(st.step===1&&p.kind==='evt')).filter(([k,p])=>(p.label+' '+(p.code||'')+' '+(p.help||'')).toLowerCase().includes(q)).slice(0,8);
+  if(!hits.length)return `<div class="results"><button disabled>Nada encontrado para “${esc(st.q)}”. Tente o código do evento ou o nome do parâmetro.</button></div>`;
+  return `<div class="results">${hits.map(([k,p])=>`<button onclick="goTo('${k}')"><span class="role">${STEPS[p.step-1][1]}</span><span>${esc(p.label)}</span><span class="sp"></span><span class="code">${p.code||''}</span></button>`).join('')}</div>`;
+}
+function goTo(k){const p=PR[k];st.step=p.step;if(p.kind==='evt')st.selEv=+k.split('.')[1];st.hl=k;st.q='';render();
+  setTimeout(()=>{const el=document.getElementById('c-'+k);if(el){el.scrollIntoView({block:'center',behavior:'smooth'});el.classList.add('hl')}},30)}
+
+function proof(){
+  const ex=EX[st.ex],A=motor(ex,getPub),B=motor(ex,getCur),has=Object.keys(draft).length;
+  const rows=[['Salário','sal'],['Horas extras','he'],['DSR','dsr'],['PLR','plr'],['INSS patronal','inss'],['FGTS','fgts'],['Provisão de 13º','p13'],['Provisão de férias','pfer']];
+  const cell=(a,b,f=brl)=>has?`<td class="z">${f(a)}</td><td class="${Math.abs(b-a)>0.004?'dl':''}">${f(b)}</td>`:`<td>${f(b)}</td>`;
+  return `<div class="card"><h3>Prova real</h3><div class="code">Uma pessoa-mês passando pelo motor${has?' — publicado × rascunho':''}</div>
+  <select onchange="st.ex=+this.value;render()" aria-label="Exemplo">${EX.map((e,i)=>`<option value="${i}" ${i===st.ex?'selected':''}>${e.n}</option>`).join('')}</select>
+  <table class="pt"><thead><tr><th>Linha</th>${has?'<th>Publicado</th><th>Rascunho</th>':'<th>Valor</th>'}</tr></thead><tbody>
+  ${rows.map(([n,k])=>`<tr><td>${n}</td>${cell(A[k],B[k])}</tr>`).join('')}
+  <tr class="t"><td>Custo na folha</td>${cell(A.total,B.total)}</tr>
+  <tr><td>Horas disponíveis</td>${cell(A.hDisp,B.hDisp,v=>nf(v,1)+' h')}</tr>
+  <tr><td>Horas em P&D</td>${cell(A.hPD,B.hPD,v=>nf(v,1)+' h')}</tr>
+  <tr><td>Valor-hora</td>${cell(A.vh,B.vh)}</tr>
+  <tr class="t"><td>Custo Lei do Bem</td>${cell(A.ldb,B.ldb)}</tr>
+  <tr><td>Benefício fiscal</td>${cell(A.benef,B.benef)}</tr></tbody></table>
+  ${B.excl?'<div class="pnote">Pessoa excluída do cálculo por evento classificado como “Exclui a pessoa”.</div>':''}
+  ${B.naoClass?`<div class="pnote" style="color:var(--bad)">${brl(B.naoClass)} em eventos sem classificação (${B.naoClassEv.join(', ')}) ficaram de fora.</div>`:''}
+  ${ex.deslig?'<div class="pnote">Mês de desligamento: eventos marcados para zerar não entram.</div>':''}</div>`;
+}
+function pipe(){
+  const ch=checks(getCur);
+  document.getElementById('pipe').innerHTML=STEPS.map(([n,t,d])=>{const dr=Object.keys(draft).filter(k=>PR[k].step===n).length,w=ch.filter(c=>c.step===n&&c.lvl==='bad').length;
+    return `<button class="${st.step===n?'on':''}" onclick="st.step=${n};st.selEv=null;render();window.scrollTo(0,0)" aria-current="${st.step===n}"><span class="n">Etapa ${n}</span><span class="t">${t}</span><span class="d">${d}</span><span class="badges">${dr?`<span class="dot dr" title="alterações em rascunho">${dr}</span>`:''}${w?`<span class="dot w" title="verificações pendentes">${w}</span>`:''}</span></button>`}).join('');
+}
+function bar(){
+  const n=Object.keys(draft).length,b=document.getElementById('bar');b.classList.toggle('show',n>0&&st.view===TODAY);
+  b.innerHTML=`<span><b>${n} alteração(ões) em rascunho</b> · ainda não valem para nenhuma apuração</span><span class="sp"></span><button class="btn" onclick="descartar()">Descartar</button><button class="btn pri" onclick="revisar()">Revisar e publicar</button>`;
+}
+function render(){
+  pipe();bar();
+  const ro=st.view!==TODAY?`<div class="ro"><span>Você está vendo a configuração vigente em <b>${dmy(st.view)}</b>. Nada pode ser alterado nesta visão.</span><span class="sp"></span><button class="btn" onclick="st.view=TODAY;document.getElementById('viewDate').value=TODAY;render()">Voltar para hoje</button></div>`:'';
+  const head=`<div class="ctl" style="margin-bottom:14px"><div class="search"><svg viewBox="0 0 24 24" fill="none" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" placeholder="Buscar parâmetro, evento ou código" value="${esc(st.q)}" oninput="st.q=this.value;render();const q=document.getElementById('q');q.focus();q.setSelectionRange(q.value.length,q.value.length)"></div></div>`;
+  const body={1:stepFolha,2:stepEncargos,3:stepHoras,4:stepAloc,5:stepBen}[st.step]();
+  document.getElementById('main').innerHTML=ro+head+searchResults()+(st.step===1?warnsFor(1):'')+body;
+  document.getElementById('proof').innerHTML=proof();
+}
+function descartar(){if(!confirm('Descartar todas as alterações em rascunho?'))return;draft={};store.set('draft',draft);render();toast('Rascunho descartado')}
+
+/* ---- revisão, simulação e publicação ---- */
+function fmtVal(k,v){if(v==null)return'sem classificação';const p=PR[k];
+  if(p.kind==='evt')return CN[v.comp]+(v.sinal==='-'?' · subtrai':v.sinal==='0'?' · não altera':'')+(v.zera?' · zera no desligamento':'');
+  if(k.startsWith('enc.prov'))return v.frac+' · '+v.aliq.map(a=>ALIQ[a].n).join(' + ')+' · salário '+v.sal;
+  if(k.startsWith('enc.'))return typeof v==='object'?'('+v.base.map(b=>BASES[b]).join(' + ')+') × '+v.aliq.map(a=>ALIQ[a].n).join(' + '):v+' dias';
+  if(k==='geral.plr')return v==='pagamento'?'mês do pagamento':'1/12 por mês';
+  if(k==='geral.divisor')return v==='mes'?'dias úteis do mês':'vínculo líquido';
+  if(k==='aloc.raci')return `R ${v.R}% · A ${v.A}% · C ${v.C}% · I ${v.I}%`;
+  return v+(p.unit?' '+p.unit:'');}
+function simular(){
+  const by={},tot={a:0,b:0,ba:0,bb:0,afet:0};
+  POP.forEach(s=>{const A=motor(s,k=>pub(k,s.mes+'-15')),B=motor(s,k=>k in draft?draft[k]:pub(k,s.mes+'-15'));
+    const m=by[s.mes]=by[s.mes]||{a:0,b:0};m.a+=A.ldb;m.b+=B.ldb;tot.a+=A.ldb;tot.b+=B.ldb;tot.ba+=A.benef;tot.bb+=B.benef;if(Math.abs(B.ldb-A.ldb)>0.01)tot.afet++});
+  return {by,tot};
+}
+function revisar(){
+  const ks=Object.keys(draft);const minVig=ks.map(k=>{const vs=PR[k].versions;return vs.length?vs.map(v=>v.ini).sort().pop():'2026-01-01'}).sort().pop();
+  const nextDay=s=>{const d=new Date(s+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+1);return d.toISOString().slice(0,10)};
+  const min=nextDay(minVig), def='2026-11-01'>min?'2026-11-01':min;
+  const S=simular(),d=S.tot.b-S.tot.a,pc=S.tot.a?d/S.tot.a:0;
+  const bad=checks(getCur).filter(c=>c.lvl==='bad');
+  const dlg=document.getElementById('dlg');
+  dlg.innerHTML=`<div class="dh"><h2>Revisar e publicar</h2><span class="sp"></span><button class="btn ghost" onclick="dlg.close()" aria-label="Fechar">Fechar</button></div><div class="db">
+  <div class="sec">O que muda</div><div class="tw"><table class="t"><thead><tr><th>Parâmetro</th><th>Hoje</th><th>Passa a ser</th></tr></thead><tbody>${ks.map(k=>`<tr><td>${esc(PR[k].label)}<div class="code">${STEPS[PR[k].step-1][1]}</div></td><td>${esc(fmtVal(k,pub(k,TODAY)))}</td><td><b>${esc(fmtVal(k,draft[k]))}</b></td></tr>`).join('')}</tbody></table></div>
+  <div class="sec">Impacto simulado</div><p class="code" style="margin:-4px 0 8px">Como teriam ficado as apurações de jul–out/26 (36 pessoas, base de demonstração) se essas regras já valessem.</p>
+  <div class="kpis"><div class="kpi"><div class="l">Custo Lei do Bem</div><div class="v ${d>0?'up':d<0?'down':''}">${d>=0?'+':''}${brl0(d)}</div><div class="code">${d>=0?'+':''}${nf(pc*100,1)}% · ${brl0(S.tot.a)} → ${brl0(S.tot.b)}</div></div>
+  <div class="kpi"><div class="l">Benefício fiscal</div><div class="v">${S.tot.bb-S.tot.ba>=0?'+':''}${brl0(S.tot.bb-S.tot.ba)}</div><div class="code">no período simulado</div></div>
+  <div class="kpi"><div class="l">Pessoas-mês afetadas</div><div class="v">${S.tot.afet}</div><div class="code">de ${POP.length}</div></div></div>
+  <table class="t" style="margin-top:10px"><thead><tr><th>Competência</th><th class="n">Publicado</th><th class="n">Com o rascunho</th><th class="n">Diferença</th></tr></thead><tbody>${Object.entries(S.by).map(([m,v])=>`<tr><td>${my(m)} <span class="code">fechado</span></td><td class="n">${brl0(v.a)}</td><td class="n">${brl0(v.b)}</td><td class="n">${v.b-v.a>=0?'+':''}${brl0(v.b-v.a)}</td></tr>`).join('')}</tbody></table>
+  ${Math.abs(pc)>.05?`<div class="warn"><span class="ic">!</span><div><b>Impacto acima de 5%.</b> Vale registrar no motivo quem orientou a mudança.</div></div>`:''}
+  ${bad.length?`<div class="warn"><span class="ic">!</span><div><b>${bad.length} verificação(ões) pendente(s)</b> com o rascunho: ${bad.map(b=>esc(b.t)).join('; ')}. É possível publicar, mas elas ficam registradas.</div></div>`:''}
+  <div class="sec">Vigência e motivo</div><div class="erow" style="margin-top:0"><div class="f"><label for="vig">Vale a partir de</label><input type="date" id="vig" min="${min}" value="${def}" oninput="vigInfo()"><small id="vigInfo"></small></div></div>
+  <div class="f" style="margin-top:10px"><label for="mot">Motivo da alteração</label><textarea id="mot" rows="3" placeholder="Ex.: ajuste orientado pela contabilidade na revisão da Lei do Bem" oninput="podePub()"></textarea><small id="motInfo">Obrigatório, mínimo de 10 caracteres. Fica no histórico.</small></div>
+  <label style="display:flex;gap:8px;margin-top:12px;font-size:13.5px"><input type="checkbox" id="ciente" onchange="podePub()"> Revisei o impacto simulado</label>
+  </div><div class="df"><button class="btn" onclick="dlg.close()">Continuar editando</button><button class="btn pri" id="pubBtn" disabled onclick="publicar()">Publicar alterações</button></div>`;
+  dlg.showModal();vigInfo();
+}
+const dlg=document.getElementById('dlg');
+function vigInfo(){const v=document.getElementById('vig').value,e=document.getElementById('vigInfo');if(!v){e.textContent='';return podePub()}
+  const fech=FECHADOS.filter(m=>m>=v.slice(0,7));
+  e.innerHTML=fech.length?`<span style="color:var(--bad)">${fech.map(my).join(', ')} já estão fechados e não mudam. A regra só vale para eles se forem reabertos e recalculados.</span>`:`Passa a valer nas apurações de ${my(v)} em diante. A vigência atual de cada parâmetro termina em ${dmy(prevDay(v))}.`;podePub()}
+function podePub(){const m=document.getElementById('mot').value.trim().length,v=document.getElementById('vig'),ok=m>=10&&document.getElementById('ciente').checked&&v.value&&v.value>=v.min;
+  document.getElementById('motInfo').textContent=`Obrigatório, mínimo de 10 caracteres (${m}/10). Fica no histórico.`;document.getElementById('pubBtn').disabled=!ok}
+function publicar(){
+  const vig=document.getElementById('vig').value,mot=document.getElementById('mot').value.trim();
+  const mud=Object.keys(draft).map(k=>`${PR[k].label}: ${fmtVal(k,pub(k,TODAY))} → ${fmtVal(k,draft[k])}`);
+  Object.entries(draft).forEach(([k,v])=>{PR[k].versions=PR[k].versions.filter(x=>x.ini<vig);PR[k].versions.push({ini:vig,val:v})});
+  HIST.unshift({at:TODAY,vig,autor:'Você ('+st.role+')',motivo:mot,mud});draft={};saveAll();dlg.close();render();toast('Publicado — vale a partir de '+dmy(vig));
+}
+function historico(){
+  dlg.innerHTML=`<div class="dh"><h2>Histórico de alterações</h2><span class="sp"></span><button class="btn ghost" onclick="dlg.close()">Fechar</button></div><div class="db">
+  ${HIST.map(h=>`<div class="hist"><b>Vigência ${dmy(h.vig)}</b> <small>· publicado em ${dmy(h.at)} por ${esc(h.autor)}</small><div style="margin:4px 0">${esc(h.motivo)}</div><ul style="margin:4px 0;padding-left:18px;color:var(--ink2);font-size:13.5px">${h.mud.map(m=>`<li>${esc(m)}</li>`).join('')}</ul></div>`).join('')}
+  </div><div class="df"><button class="btn" onclick="if(confirm('Voltar o protótipo ao estado inicial?')){try{['params','hist','draft'].forEach(k=>localStorage.removeItem('pz.'+k))}catch(e){};location.reload()}">Restaurar protótipo</button></div>`;dlg.showModal();
+}
+document.getElementById('histBtn').onclick=historico;
+const vd=document.getElementById('viewDate');vd.value=TODAY;vd.max=TODAY;vd.onchange=()=>{st.view=vd.value&&vd.value<=TODAY?vd.value:TODAY;st.selEv=null;render()};
+document.getElementById('roleSel').onchange=e=>{st.role=e.target.value;render()};
+render();
+</script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Análise de Absenteísmo (demo)</title>
+<script src="../vendor/chart.umd.min.js"></script>
+<style>
+:root{--azul:#2e3c50;--verde:#66cc66;--cinza:#F2F0EF;--cinzaE:#808285;--roxo:#79397D;--marrom:#8C7368;--lilas:#7E79B8;--magenta:#B13F4D;--verde2:#7BBA3B}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif;background:#f6f6f5;color:#1f2933;font-size:14px}
+.top{background:var(--azul);color:#fff;padding:14px 24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.top h1{margin:0;font-size:18px}.top small{opacity:.75}.demo{margin-left:auto;background:#fff4e0;color:#7a4a00;font-size:12px;padding:5px 10px;border-radius:6px}
+main{padding:18px 24px;max-width:1400px;margin:0 auto}
+.bar{display:flex;gap:12px;flex-wrap:wrap;align-items:end;background:#fff;border:1px solid #e6e4e2;border-radius:12px;padding:12px 16px}
+label{font-size:12px;font-weight:600;color:var(--cinzaE);display:block;margin-bottom:4px}select{padding:8px;border:1px solid #d9d6d3;border-radius:8px;font:inherit;min-width:170px}
+.tabs{display:flex;gap:4px;margin-left:auto;background:var(--cinza);padding:4px;border-radius:10px}.tabs button{border:0;background:none;padding:8px 14px;border-radius:8px;font:inherit;font-weight:600;color:var(--cinzaE);cursor:pointer}.tabs button.on{background:#fff;color:var(--azul);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin:14px 0}
+.kpi{background:#fff;border:1px solid #e6e4e2;border-top:4px solid var(--c);border-radius:12px;padding:14px}.kpi span{font-size:12px;font-weight:600;color:var(--cinzaE)}.kpi b{display:block;font-size:26px;color:var(--azul);margin:4px 0}.kpi i{font-style:normal;font-size:12px;color:var(--cinzaE)}
+.up{color:var(--magenta)!important}.down{color:var(--verde2)!important}
+.grid{display:grid;grid-template-columns:3fr 2fr;gap:14px}@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid #e6e4e2;border-radius:12px;padding:16px}h3{margin:0 0 4px;font-size:15px;color:var(--azul)}.hint{font-size:12px;color:var(--cinzaE);margin:0 0 10px}
+table{width:100%;border-collapse:collapse;font-size:13px}th{background:var(--cinza);color:var(--azul);text-align:left;padding:8px}td{padding:7px 8px;border-top:1px solid #eee}.num{text-align:right;font-variant-numeric:tabular-nums}
+.hm td.c{text-align:center;font-size:12px;font-weight:600;color:#1f2933}
+.foot{font-size:12px;color:var(--cinzaE);margin-top:14px}
+.view{display:none}.view.on{display:block}
+</style>
+</head>
+<body>
+<div class="top"><div><h1>Análise de Absenteísmo</h1><small>People Analytics · atualização diária (D-1)</small></div><span class="demo">Versão demo · dados fictícios</span></div>
+<main>
+  <div class="bar">
+    <div><label>Ano</label><select id="ano"><option>2026</option><option>2025</option></select></div>
+    <div><label>Unidade</label><select id="uni"><option value="">Todas as unidades</option></select></div>
+    <div><label>Tipo de ocorrência</label><select id="tipo"><option value="">Todos os tipos</option></select></div>
+    <div class="tabs"><button class="on" data-v="geral">Visão geral</button><button data-v="custo">Custo</button><button data-v="mapa">Mapa de calor</button></div>
+  </div>
+  <div class="kpis" id="kpis"></div>
+  <div class="view on" id="v-geral"><div class="grid">
+    <div class="card"><h3>Taxa de absenteísmo por mês</h3><p class="hint">Horas ausentes ÷ horas previstas dos colaboradores ativos no mês (denominador inclui todos os ativos)</p><canvas id="c1" height="140"></canvas></div>
+    <div class="card"><h3>Horas por tipo de ocorrência</h3><p class="hint">Participação no período filtrado</p><canvas id="c2" height="200"></canvas></div>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>Por unidade</h3><p class="hint">Ordenado pela taxa do período</p><table id="t1"><thead><tr><th>Unidade</th><th class="num">Colaboradores</th><th class="num">Horas previstas</th><th class="num">Horas ausentes</th><th class="num">Taxa</th><th class="num">Custo estimado</th></tr></thead><tbody></tbody></table></div></div>
+  <div class="view" id="v-custo"><div class="grid">
+    <div class="card"><h3>Custo do absenteísmo por mês</h3><p class="hint">Custo-hora real da folha (salário, encargos, benefícios e provisões) × horas ausentes</p><canvas id="c3" height="140"></canvas></div>
+    <div class="card"><h3>Composição do custo-hora médio</h3><p class="hint">Componentes considerados no cálculo</p><canvas id="c4" height="200"></canvas></div>
+  </div></div>
+  <div class="view" id="v-mapa"><div class="card"><h3>Mapa de calor: taxa por unidade e mês</h3><p class="hint">Quanto mais escuro, maior a taxa</p><div style="overflow:auto"><table class="hm" id="hm"></table></div></div></div>
+  <p class="foot">Caminho dos dados (versão real): ERP (Oracle) → consolidação SQL noturna → camada de BI → componente HTML. Indicadores e regras documentados; nesta demo, todos os números são gerados aleatoriamente.</p>
+</main>
+<script>
+let s=29;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+const UN=['Filial Norte','Filial Sul','Filial Centro','Delivery Center','Administrativo','Comercial'];
+const TIPOS=[['Atestado médico','#B13F4D'],['Falta injustificada','#79397D'],['Licença','#7E79B8'],['Atraso / saída antecipada','#8C7368'],['Folga compensatória','#84C59A']];
+const M=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+const D=[];['2025','2026'].forEach(ano=>UN.forEach((u,ui)=>{const n=18+Math.round(r()*40);for(let m=0;m<(ano==='2026'?11:12);m++){const prev=n*[22,20,21,20,21,21,23,21,21,22,20,21][m]*8;const base=.018+ui*.003+(m<3?.01:0)+(ano==='2025'?.004:0);
+ TIPOS.forEach(([t],ti)=>{const h=prev*base*[.45,.15,.2,.12,.08][ti]*(.7+r()*.6);D.push({ano,u,m,t,n,prev:prev/TIPOS.length,h,ch:42+ui*4+r()*6})})}}));
+const sel=id=>document.getElementById(id);UN.forEach(u=>sel('uni').add(new Option(u,u)));TIPOS.forEach(([t])=>sel('tipo').add(new Option(t,t)));
+const brl=v=>v.toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});const pc=v=>(v*100).toFixed(2).replace('.',',')+'%';const nf=v=>Math.round(v).toLocaleString('pt-BR');
+let ch={};function mk(id,cfg){ch[id]&&ch[id].destroy();ch[id]=new Chart(sel(id),cfg)}
+function rows(ano){return D.filter(x=>x.ano===ano&&(!sel('uni').value||x.u===sel('uni').value))}
+function render(){const ano=sel('ano').value,tipo=sel('tipo').value;const all=rows(ano),rs=all.filter(x=>!tipo||x.t===tipo);const prevAll=rows(String(+ano-1));
+ const prevH=all.reduce((a,x)=>a+x.prev,0),h=rs.reduce((a,x)=>a+x.h,0),custo=rs.reduce((a,x)=>a+x.h*x.ch,0);
+ const pH=prevAll.filter(x=>!tipo||x.t===tipo).reduce((a,x)=>a+x.h,0),pP=prevAll.reduce((a,x)=>a+x.prev,0);const tx=h/prevH,ptx=pP?pH/pP:0;const dif=(tx-ptx)*100;
+ const colab=[...new Set(all.map(x=>x.u))].reduce((a,u)=>a+all.find(x=>x.u===u).n,0);
+ sel('kpis').innerHTML=[['Taxa de absenteísmo',pc(tx),`<span class="${dif>0?'up':'down'}">${dif>0?'▲':'▼'} ${Math.abs(dif).toFixed(2).replace('.',',')} p.p.</span> vs ${+ano-1}`,'#B13F4D'],['Horas ausentes',nf(h)+' h',`de ${nf(prevH)} h previstas`,'#2e3c50'],['Custo estimado',brl(custo),'custo-hora real da folha','#79397D'],['Colaboradores ativos',nf(colab),'base do denominador','#66cc66'],['Dias perdidos',nf(h/8),'equivalente em dias de 8h','#8C7368']].map(([a,b,c,col])=>`<div class="kpi" style="--c:${col}"><span>${a}</span><b>${b}</b><i>${c}</i></div>`).join('');
+ const meses=[...new Set(all.map(x=>x.m))].sort((a,b)=>a-b);
+ const serie=(arr,fn)=>meses.map(m=>{const a=arr.filter(x=>x.m===m);const p=all.filter(x=>x.m===m).reduce((s,x)=>s+x.prev,0);return fn(a,p)});
+ mk('c1',{type:'bar',data:{labels:meses.map(m=>M[m]),datasets:[{type:'line',label:'Taxa '+ano,data:serie(rs,(a,p)=>a.reduce((s,x)=>s+x.h,0)/p*100),borderColor:'#B13F4D',backgroundColor:'#B13F4D',yAxisID:'y1',tension:.3},{label:'Horas ausentes',data:serie(rs,a=>a.reduce((s,x)=>s+x.h,0)),backgroundColor:'#2e3c50',borderRadius:5}]},options:{scales:{y:{ticks:{callback:v=>nf(v)+'h'}},y1:{position:'right',grid:{drawOnChartArea:false},ticks:{callback:v=>v.toFixed(1)+'%'}}}}});
+ mk('c2',{type:'doughnut',data:{labels:TIPOS.map(t=>t[0]),datasets:[{data:TIPOS.map(([t])=>all.filter(x=>x.t===t).reduce((a,x)=>a+x.h,0)),backgroundColor:TIPOS.map(t=>t[1])}]},options:{plugins:{legend:{position:'bottom'}},cutout:'60%'}});
+ const byU=UN.filter(u=>!sel('uni').value||u===sel('uni').value).map(u=>{const a=all.filter(x=>x.u===u),b=rs.filter(x=>x.u===u);const p=a.reduce((s,x)=>s+x.prev,0),hh=b.reduce((s,x)=>s+x.h,0);return{u,n:a[0]?a[0].n:0,p,hh,t:hh/p,c:b.reduce((s,x)=>s+x.h*x.ch,0)}}).sort((x,y)=>y.t-x.t);
+ document.querySelector('#t1 tbody').innerHTML=byU.map(o=>`<tr><td>${o.u}</td><td class="num">${o.n}</td><td class="num">${nf(o.p)}</td><td class="num">${nf(o.hh)}</td><td class="num"><b>${pc(o.t)}</b></td><td class="num">${brl(o.c)}</td></tr>`).join('');
+ mk('c3',{type:'bar',data:{labels:meses.map(m=>M[m]),datasets:TIPOS.map(([t,c])=>({label:t,data:meses.map(m=>rs.filter(x=>x.m===m&&x.t===t).reduce((a,x)=>a+x.h*x.ch,0)),backgroundColor:c}))},options:{scales:{x:{stacked:true},y:{stacked:true,ticks:{callback:v=>'R$ '+(v/1000).toFixed(0)+' mil'}}},plugins:{legend:{position:'bottom'}}}});
+ mk('c4',{type:'bar',data:{labels:['Salário','INSS','FGTS','Férias + 1/3','13º','Plano de saúde','VR / VT'],datasets:[{data:[28.4,7.9,2.3,3.2,2.4,3.1,2.7],backgroundColor:['#2e3c50','#79397D','#7E79B8','#66cc66','#84C59A','#8C7368','#B6D699'],borderRadius:5}]},options:{indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>'R$ '+c.parsed.x.toFixed(2).replace('.',',')+' / h'}}},scales:{x:{ticks:{callback:v=>'R$ '+v}}}}});
+ const us=UN.filter(u=>!sel('uni').value||u===sel('uni').value);let mx=0;const cell={};us.forEach(u=>meses.forEach(m=>{const a=all.filter(x=>x.u===u&&x.m===m);const v=a.filter(x=>!tipo||x.t===tipo).reduce((s,x)=>s+x.h,0)/a.reduce((s,x)=>s+x.prev,0);cell[u+m]=v;mx=Math.max(mx,v)}));
+ sel('hm').innerHTML='<tr><th>Unidade</th>'+meses.map(m=>`<th style="text-align:center">${M[m]}</th>`).join('')+'</tr>'+us.map(u=>'<tr><td>'+u+'</td>'+meses.map(m=>{const v=cell[u+m],k=v/mx;return`<td class="c" style="background:rgba(177,63,77,${(.08+k*.85).toFixed(2)});color:${k>.6?'#fff':'#1f2933'}">${(v*100).toFixed(1).replace('.',',')}%</td>`}).join('')+'</tr>').join('');}
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{document.querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));render()});
+['ano','uni','tipo'].forEach(i=>sel(i).onchange=render);render();
+</script>
+</body>
+</html>

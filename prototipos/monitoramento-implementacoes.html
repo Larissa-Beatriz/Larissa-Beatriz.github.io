@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Monitoramento de Implementações — protótipo</title>
+<style>
+:root {
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  --bg: #ffffff; --fg: #2e3c50; --card: #ffffff; --muted: #f6f6f7; --muted-fg: #697381;
+  --border: #dee0e3; --input: #d5d8dc; --primary: #66cc66; --primary-fg: #2e3c50;
+  --accent: #e7f7e7; --verde-texto: #437358; --destructive: #d4183d;
+  --stage-0: #d1d4d9; --stage-1: #66cc66; --stage-2: #51955e; --stage-3: #416d57; --warn: #b4600a;
+  --shell: #f3f4f5;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1522; --fg: #f4f6f8; --card: #182032; --muted: #222b3d; --muted-fg: #9aa4b3;
+    --border: #2d374a; --input: #36415a; --accent: #1e3326; --verde-texto: #8fd98f;
+    --stage-0: #5a6170; --stage-2: #5aa368; --stage-3: #4a7d62; --warn: #e0a15a; --shell: #0b101a;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1522; --fg: #f4f6f8; --card: #182032; --muted: #222b3d; --muted-fg: #9aa4b3;
+  --border: #2d374a; --input: #36415a; --accent: #1e3326; --verde-texto: #8fd98f;
+  --stage-0: #5a6170; --stage-2: #5aa368; --stage-3: #4a7d62; --warn: #e0a15a; --shell: #0b101a;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html, body { margin: 0; }
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+body {
+  background: var(--shell); color: var(--fg);
+  font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  font-size: 14px; line-height: 1.45;
+}
+.mono { font-family: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace; }
+.num { font-variant-numeric: tabular-nums; }
+.muted { color: var(--muted-fg); }
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* shell do Om */
+.om-head { display: flex; align-items: center; gap: 16px; border-bottom: 1px solid var(--border); background: var(--bg); padding: 8px 12px; }
+.om-tab { display: flex; align-items: center; gap: 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--card); padding: 6px 12px; font-size: 13px; font-weight: 500; }
+.om-tab .t { max-width: 260px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.om-tab .n { border-radius: 999px; background: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--verde-texto); padding: 0 6px; font-size: 10px; font-weight: 600; }
+.om-search { margin: 0 auto; display: flex; align-items: center; gap: 8px; width: 100%; max-width: 560px; border: 1px solid var(--border); border-radius: 999px; background: var(--card); padding: 6px 16px; font-size: 13px; color: var(--muted-fg); }
+.om-search kbd { margin-left: auto; border: 1px solid var(--border); border-radius: 4px; padding: 0 6px; font-size: 10px; }
+.om-icons { display: flex; align-items: center; gap: 12px; color: var(--muted-fg); }
+.om-avatar { display: flex; width: 28px; height: 28px; align-items: center; justify-content: center; border-radius: 50%; background: var(--primary); color: var(--primary-fg); font-size: 11px; font-weight: 700; }
+@media (max-width: 760px) { .om-search { display: none; } .om-icons { margin-left: auto; } }
+main { padding: 20px; max-width: 1600px; margin: 0 auto; }
+.stack > * + * { margin-top: 16px; }
+
+.card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; }
+.card-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; border-bottom: 1px solid var(--border); padding: 10px 16px; }
+.card-head h3 { margin: 0; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--muted-fg); }
+.card-head .r { margin-left: auto; font-size: 11px; color: var(--muted-fg); }
+.card-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; border-top: 1px solid var(--border); padding: 8px 16px; font-size: 11px; color: var(--muted-fg); }
+.link { background: none; border: 0; padding: 0; color: var(--verde-texto); text-decoration: underline; font-size: 11px; }
+
+/* barra superior */
+.topbar { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 12px; }
+.idbox { display: flex; align-items: stretch; overflow: hidden; border: 2px solid var(--primary); border-radius: 6px; }
+.idbox span { display: flex; align-items: center; background: color-mix(in srgb, var(--primary) 12%, transparent); color: var(--verde-texto); padding: 0 10px; font-size: 10px; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; }
+.idbox input { width: 176px; height: 36px; border: 0; background: var(--card); padding: 0 10px; font-size: 12px; outline: none; }
+.idbox button { border: 0; border-left: 1px solid var(--border); background: var(--card); padding: 0 12px; color: var(--verde-texto); }
+.idbox button:hover { background: var(--accent); }
+.erro { border: 1px solid color-mix(in srgb, var(--destructive) 40%, transparent); background: color-mix(in srgb, var(--destructive) 10%, transparent); color: var(--destructive); border-radius: 4px; padding: 4px 10px; font-size: 12px; }
+.imp-nome { font-size: 14px; font-weight: 600; margin: 0; }
+.imp-sub { font-size: 11px; color: var(--muted-fg); margin: 0; }
+.crit { margin-left: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.crit-badge { border: 1px solid var(--border); background: var(--muted); border-radius: 4px; padding: 6px 10px; font-size: 10px; color: var(--muted-fg); }
+.crit-badge b { color: var(--fg); }
+.crit-badge.alt { border-color: var(--warn); background: color-mix(in srgb, var(--warn) 10%, transparent); }
+.crit-badge .w { color: var(--warn); margin-left: 6px; }
+.btn { display: inline-flex; align-items: center; gap: 6px; height: 32px; border: 1px solid var(--input); background: var(--card); border-radius: 6px; padding: 0 12px; font-size: 13px; font-weight: 500; }
+.btn:hover:not(:disabled) { background: var(--accent); }
+.btn:disabled { opacity: .5; cursor: default; }
+.btn.primary { height: 36px; background: var(--primary); border-color: var(--primary); color: var(--primary-fg); }
+.btn.primary:hover { background: color-mix(in srgb, var(--primary) 88%, black); }
+.btn.icon { width: 28px; height: 28px; padding: 0; justify-content: center; }
+
+.titulo { display: flex; flex-wrap: wrap; align-items: baseline; gap: 12px; }
+.titulo h2 { margin: 0; font-size: 20px; font-weight: 600; letter-spacing: -.01em; }
+.titulo h2 em { font-style: normal; color: var(--verde-texto); }
+.legenda { margin-left: auto; display: flex; flex-wrap: wrap; gap: 12px; font-size: 11px; color: var(--muted-fg); }
+.legenda span { display: flex; align-items: center; gap: 6px; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; }
+
+/* filtros */
+.filtros { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; padding: 12px; }
+.filtros label { display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted-fg); font-weight: 500; }
+.filtros select { margin-top: 4px; height: 36px; width: 172px; border: 1px solid var(--input); border-radius: 6px; background: var(--card); padding: 0 8px; font-size: 12px; }
+.pend { display: flex; height: 36px; align-items: center; border: 1px solid var(--warn); background: color-mix(in srgb, var(--warn) 10%, transparent); color: var(--warn); border-radius: 4px; padding: 0 10px; font-size: 11px; }
+
+/* kpis */
+.kpis { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
+@media (max-width: 1200px) { .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.kpi { border-top-width: 3px; padding: 16px; }
+.kpi .t { font-size: 11px; color: var(--muted-fg); margin: 0; }
+.kpi .v { font-size: 24px; font-weight: 600; line-height: 1.2; margin: 0; }
+.kpi .s { font-size: 10px; color: var(--muted-fg); margin: 0; }
+.kpi .bar { margin-top: 8px; height: 3px; background: var(--border); border-radius: 3px; overflow: hidden; }
+.kpi .bar i { display: block; height: 100%; border-radius: 3px; }
+
+/* distribuição */
+.dist { padding: 16px; }
+.dist .faixa { display: flex; gap: 2px; height: 36px; border-radius: 4px; overflow: hidden; }
+.dist .faixa div { display: flex; align-items: center; justify-content: center; transition: flex .35s ease; }
+.dist .faixa span { font-size: 11px; font-weight: 600; }
+.dist .itens { margin-top: 12px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+@media (max-width: 760px) { .dist .itens { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.dist .item { display: flex; gap: 8px; font-size: 12px; }
+.dist .item i { flex-shrink: 0; margin-top: 3px; width: 10px; height: 10px; border-radius: 2px; }
+.dist .item b { display: block; font-weight: 600; }
+.dist .item span { font-size: 10px; color: var(--muted-fg); }
+@media (prefers-reduced-motion: reduce) { .dist .faixa div { transition: none; } }
+
+/* tabelas */
+.scroll { overflow: auto; }
+.scroll.limit { max-height: 420px; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { text-align: left; font-weight: 500; color: var(--muted-fg); font-size: 12px; padding: 8px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+thead.sticky th { position: sticky; top: 0; background: color-mix(in srgb, var(--muted) 92%, transparent); backdrop-filter: blur(6px); z-index: 1; }
+td { padding: 8px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; vertical-align: middle; }
+tbody tr.click { cursor: pointer; }
+tbody tr.click:hover { background: var(--muted); }
+tbody tr.sel, tbody tr.sel:hover { background: var(--accent); }
+.right { text-align: right; }
+.pill { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 500; }
+.pill i { width: 6px; height: 6px; border-radius: 2px; }
+.pct { border-radius: 999px; padding: 2px 8px; font-size: 11px; font-weight: 600; }
+.mini { display: flex; align-items: center; gap: 8px; }
+.mini .trk { flex: 1; min-width: 44px; height: 6px; border-radius: 3px; background: var(--border); overflow: hidden; }
+.mini .trk i { display: block; height: 100%; border-radius: 3px; }
+.mini span { width: 44px; text-align: right; font-size: 11px; color: var(--muted-fg); }
+.badge-novo { margin-left: 6px; border-radius: 4px; background: var(--muted); padding: 0 6px; font-size: 9px; font-weight: 600; color: var(--muted-fg); border: 1px solid var(--border); }
+.sub { display: block; font-size: 10px; color: var(--muted-fg); }
+.aviso-linha td { background: var(--muted); font-size: 11px; color: var(--muted-fg); }
+.count { border: 1px solid var(--border); background: var(--muted); border-radius: 4px; padding: 4px 10px; font-size: 11px; font-weight: 600; }
+
+.nota { border: 1px dashed var(--border); background: var(--muted); border-radius: 6px; padding: 12px; font-size: 12px; color: var(--muted-fg); line-height: 1.6; }
+.nota b.tag { color: var(--verde-texto); text-transform: uppercase; letter-spacing: .08em; }
+.nota b { color: var(--fg); }
+
+/* diálogo */
+dialog { border: 1px solid var(--border); border-radius: 10px; background: var(--card); color: var(--fg); padding: 24px; width: min(520px, calc(100vw - 32px)); }
+dialog::backdrop { background: rgba(0,0,0,.5); }
+dialog h4 { margin: 0 0 20px; font-size: 16px; font-weight: 600; }
+dialog .x { position: absolute; top: 14px; right: 14px; border: 0; background: none; font-size: 18px; color: var(--muted-fg); }
+.dlg-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted-fg); font-weight: 500; }
+.linha { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0; font-size: 14px; }
+.linha select { height: 32px; width: 64px; border: 1px solid var(--input); border-radius: 6px; background: var(--card); padding: 0 6px; }
+.dlg-p { margin: 0; font-size: 12px; color: var(--muted-fg); }
+.risco { margin-top: 20px; border: 1px dashed color-mix(in srgb, var(--warn) 50%, transparent); background: color-mix(in srgb, var(--warn) 5%, transparent); border-radius: 6px; padding: 12px; }
+.risco .top { display: flex; justify-content: space-between; gap: 12px; align-items: flex-start; }
+.risco .rt { font-size: 12px; color: var(--warn); margin: 8px 0 0; }
+.switch { position: relative; flex-shrink: 0; width: 36px; height: 20px; border-radius: 999px; border: 0; background: var(--input); padding: 0; transition: background .15s; }
+.switch::after { content: ""; position: absolute; top: 2px; left: 2px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform .15s; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.switch[aria-checked="true"] { background: var(--primary); }
+.switch[aria-checked="true"]::after { transform: translateX(16px); }
+.dlg-t0 { margin-top: 20px; }
+.dlg-foot { display: flex; align-items: center; gap: 8px; border-top: 1px solid var(--border); margin-top: 20px; padding-top: 12px; }
+.dlg-foot p { margin: 0; font-size: 12px; color: var(--muted-fg); }
+.dlg-foot .btn { margin-left: auto; }
+svg.ic { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+svg.ic.s { width: 14px; height: 14px; }
+</style>
+</head>
+<body>
+<header class="om-head">
+  <div class="om-tab"><span class="t" id="tabTitulo"></span><span class="n mono">1</span>
+    <svg class="ic s muted" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg>
+    <svg class="ic s muted" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+  </div>
+  <div class="om-search"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>Digite sua busca<kbd class="mono">Ctrl + K</kbd></div>
+  <div class="om-icons">
+    <svg class="ic" viewBox="0 0 24 24"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
+    <svg class="ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/></svg>
+    <span class="om-avatar">S</span>
+  </div>
+</header>
+
+<main class="stack">
+  <section class="card topbar">
+    <div class="idbox">
+      <span>Implementação</span>
+      <input id="idInput" class="mono" aria-label="ID da implementação" list="catalogo" autocomplete="off">
+      <datalist id="catalogo"></datalist>
+      <button id="btnBuscar" aria-label="Buscar implementação"><svg class="ic" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></button>
+    </div>
+    <div><p class="imp-nome" id="impNome"></p><p class="imp-sub" id="impSub"></p></div>
+    <span class="erro" id="erroId" hidden>Implementação não encontrada. IDs válidos: <span id="idsValidos" class="mono"></span></span>
+    <div class="crit">
+      <span class="crit-badge mono" id="critBadge"></span>
+      <button class="btn" id="btnCriterios"><svg class="ic s" viewBox="0 0 24 24"><path d="M20 7h-9M14 17H5"/><circle cx="17" cy="17" r="3"/><circle cx="7" cy="7" r="3"/></svg>Critérios</button>
+    </div>
+  </section>
+
+  <div class="titulo">
+    <h2>Adoção de <em id="tituloImp"></em></h2>
+    <div class="legenda" id="legenda"></div>
+  </div>
+
+  <section class="card filtros" id="filtros"></section>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="card">
+    <div class="card-head"><h3>Distribuição por estágio de adoção</h3><span class="r" id="distInfo"></span></div>
+    <div class="dist"><div class="faixa" id="faixa"></div><div class="itens" id="distItens"></div></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h3>Ranking de unidades por adoção</h3><span class="r">clique em uma unidade para filtrar</span></div>
+    <div class="scroll"><table>
+      <thead><tr><th style="width:40px">#</th><th>Unidade</th><th class="right">Parceiros</th><th>Adoção ↓</th><th>Uso constante</th><th>Experimentou</th></tr></thead>
+      <tbody id="ranking"></tbody>
+    </table></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h3>Lista de parceiros</h3><span style="font-size:11px" class="muted">clique num parceiro para filtrar os serviços</span>
+      <div class="r" style="display:flex;align-items:center;gap:6px">
+        <button class="btn icon" title="Somatórios" aria-label="Somatórios"><svg class="ic s" viewBox="0 0 24 24"><path d="M18 7V4H6l6 8-6 8h12v-3"/></svg></button>
+        <button class="btn icon" title="Configurar colunas" aria-label="Configurar colunas"><svg class="ic s" viewBox="0 0 24 24"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg></button>
+        <button class="btn icon" title="Exportar" aria-label="Exportar"><svg class="ic s" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg></button>
+        <span class="count mono num" id="countParc"></span>
+      </div>
+    </div>
+    <div class="scroll limit"><table>
+      <thead class="sticky"><tr><th>Parceiro</th><th>CNPJ</th><th>Unidade</th><th>Consultor CS</th><th>Estágio</th><th class="right">TTV</th><th class="right">Últ. uso</th></tr></thead>
+      <tbody id="lista"></tbody>
+    </table></div>
+    <div class="card-foot mono" id="listaFoot"></div>
+  </section>
+
+  <section class="card">
+    <div class="card-head"><h3>Serviços</h3><span class="r" id="servInfo"></span></div>
+    <div class="scroll limit"><table>
+      <thead class="sticky"><tr><th>Parceiro</th><th>Serviço</th><th>Referência</th><th class="right">Chamadas</th><th class="right">Tempo médio</th><th class="right">Menor</th><th class="right">Maior</th><th class="right">Tempo total</th></tr></thead>
+      <tbody id="servicos"></tbody>
+    </table></div>
+    <div class="card-foot mono" id="servFoot"></div>
+  </section>
+
+  <p class="nota"><b class="tag mono">Protótipo</b> — dados mockados e determinísticos, nenhum número é real. No produto, a implementação monitorada é definida numa tela de configuração nativa do Sankhya; aqui o campo <b>Implementação</b> simula essa escolha. Experimente os IDs <span class="mono" id="notaIds"></span>.</p>
+</main>
+
+<dialog id="dlg" aria-labelledby="dlgTitulo">
+  <button class="x" id="dlgFechar" aria-label="Fechar">×</button>
+  <h4 id="dlgTitulo"></h4>
+  <div class="dlg-lbl">Constância</div>
+  <div class="linha">
+    <span>usou em pelo menos</span><select id="selN" aria-label="Referências mínimas com uso"></select>
+    <span>das últimas</span><select id="selM" aria-label="Tamanho da janela"></select><span>referências</span>
+  </div>
+  <p class="dlg-p">Move parceiros entre <b>Uso Eventual</b> e <b>Uso Constante</b>.</p>
+  <div class="risco">
+    <div class="top">
+      <div><div style="font-size:14px;font-weight:500">Contar orçamento como uso</div>
+        <p class="dlg-p" style="margin-top:2px">Inclui lançamentos com <span class="mono">ORIGEM = 1</span> no uso efetivo.</p></div>
+      <button class="switch" id="swOrc" role="switch" aria-checked="false" aria-label="Contar orçamento como uso"></button>
+    </div>
+    <p class="rt"><b>Risco R3.</b> Orçamento é projeção, não uso realizado. Ligar isto infla a adoção e antecipa o time to value — a métrica passa a mentir a favor do produto. Ligue para ver o efeito.</p>
+  </div>
+  <div class="dlg-t0"><div class="dlg-lbl">t0 do time to value</div><div class="mono" style="font-size:12px" id="dlgT0"></div></div>
+  <div class="dlg-foot"><p>No produto a alteração fica registrada com autor e data.</p><button class="btn" id="btnRestaurar">Restaurar padrão</button></div>
+</dialog>
+
+<script>
+/* ===================== catálogo e gerador (portado de src/data/implementacoes.ts) ===================== */
+const CATALOGO = [
+  { id:"CTB.DRE.DIN", nome:"DRE Dinâmico", modulo:"Contábil", liberacao:"15/03/2026", seed:7, elegiveis:1240, cobertura:0.718,
+    criterios:{ uso:"lançamentos − orçamentos > 0" }, dimensoes:[0.598,0.404,0.252,0.187] },
+  { id:"FIS.REFORMA.IBSCBS", nome:"Cálculo de impostos — nova regra", modulo:"Fiscal", liberacao:"02/01/2026", seed:23, elegiveis:3692, cobertura:0.845,
+    criterios:{ uso:"alíquota configurada e documento emitido" }, dimensoes:[0.519,0.587,0.753,0.752] },
+  { id:"FIS.NFSE.NAC", nome:"NFS-e Nacional", modulo:"Fiscal", liberacao:"20/05/2026", seed:41, elegiveis:864, cobertura:0.612,
+    criterios:{ uso:"nota autorizada pelo provedor" }, dimensoes:[0.671,0.443,0.216,0.389] },
+  { id:"CTB.CONCIL.BANC", nome:"Conciliação Bancária", modulo:"Contábil", liberacao:"08/07/2026", seed:59, elegiveis:1108, cobertura:0.694,
+    criterios:{ uso:"extrato importado e conciliado" }, dimensoes:[0.512,0.338,0.141,0.096] },
+];
+const CRITERIOS_PADRAO = {
+  "CTB.DRE.DIN":{constanciaN:3,constanciaM:6,contarOrcamento:false},
+  "FIS.REFORMA.IBSCBS":{constanciaN:2,constanciaM:3,contarOrcamento:false},
+  "FIS.NFSE.NAC":{constanciaN:4,constanciaM:6,contarOrcamento:false},
+  "CTB.CONCIL.BANC":{constanciaN:3,constanciaM:6,contarOrcamento:false},
+};
+const ESTAGIOS = [
+  { k:"nao", nome:"Não Adotado",   cor:"var(--stage-0)", corTexto:"var(--muted-fg)",     escuro:false },
+  { k:"exp", nome:"Experimentou",  cor:"var(--stage-1)", corTexto:"var(--verde-texto)",  escuro:false },
+  { k:"eve", nome:"Uso Eventual",  cor:"var(--stage-2)", corTexto:"var(--stage-2)",      escuro:true },
+  { k:"con", nome:"Uso Constante", cor:"var(--stage-3)", corTexto:"var(--stage-3)",      escuro:true },
+];
+const UNIDADES = ["FILIAL REGIÃO NORTE", "BP REGIÃO SUL", "BP REGIÃO LESTE", "FILIAL REGIÃO OESTE", "BP REGIÃO CENTRO", "BP REGIÃO LITORAL", "FILIAL REGIÃO SERRA", "BP REGIÃO VALE", "BP REGIÃO PLANALTO", "FILIAL REGIÃO CAPITAL", "BP REGIÃO INTERIOR", "BP REGIÃO METROPOLITANA", "FILIAL REGIÃO COSTA", "BP REGIÃO CERRADO", "BP REGIÃO PAMPA", "FILIAL REGIÃO AGRESTE", "BP REGIÃO SERTÃO", "BP REGIÃO MATA"];
+const CONSULTORES = ["ANA.SOUZA", "BRUNO.ROCHA", "CARLA.MOURA", "DIEGO.REIS", "ELISA.COSTA", "FABIO.PIRES", "GABRIEL.DIAS", "HELENA.LIMA", "IGOR.ALVES", "JULIA.NUNES", "KAUE.SOUZA", "LUANA.ROCHA", "MATEUS.MOURA", "NINA.REIS", "OTAVIO.COSTA", "PAULA.PIRES", "RAFAEL.DIAS", "SOFIA.LIMA"];
+const SEGMENTOS = ["Indústria","Serviço","Varejo","Agronegócio","Atacado"];
+const NOMES = ["ALFA INDÚSTRIA", "BETA SERVIÇOS", "GAMA TECNOLOGIA", "DELTA COMÉRCIO", "ÔMEGA METAIS", "SIGMA AGRO", "ZETA LOGÍSTICA", "NOVA EMBALAGENS", "PRISMA DISTRIBUIDORA", "VETOR ALIMENTOS", "ATLAS INDÚSTRIA", "ÓRION SERVIÇOS", "ÍRIS TECNOLOGIA", "LUME COMÉRCIO", "NEXO METAIS", "RUMO AGRO", "SOLAR LOGÍSTICA", "TERRA EMBALAGENS", "VIVA DISTRIBUIDORA", "AURA ALIMENTOS", "ALFA COMÉRCIO", "BETA METAIS", "GAMA AGRO", "DELTA LOGÍSTICA", "ÔMEGA EMBALAGENS", "SIGMA DISTRIBUIDORA", "ZETA ALIMENTOS", "NOVA INDÚSTRIA", "PRISMA SERVIÇOS", "VETOR TECNOLOGIA"];
+const REFERENCIAS = ["08/2026","07/2026","06/2026","05/2026","04/2026","03/2026","02/2026","01/2026","12/2025","11/2025","10/2025","09/2025"];
+const SERVICOS_DRE = [["obterArquivos",14,60],["obterEmpresasPorDRE",12,20],["obterVisaoMensal",10,200],["obterVisaoConsolidada",10,260],["obterEmpresas",10,45],["salvarDRE",9,110],["obterAjustes",9,60],["obterAnosPorDRE",9,15],["obterDRE",8,120],["obterContasContabeis",7,40],["obterContasContabeisAnaliticas",7,60],["obterVisaoMensalFiltrada",7,90],["obterVisaoConsolidadaFiltrada",7,95],["obterVisaoEmpresa",6,200],["obterTemplateDRE",5,40],["obterVisaoEmpresaFiltrada",4,90],["obterListaTemplates",4,20],["processarDRE",4,110],["criarPasta",3,40],["verificarStatus",3,12],["salvarAjuste",3,50],["obterArquivoParaDownload",3,12],["deletarAjuste",2,30],["processarOrcamento",2,350],["reprocessarContas",2,250],["obterPlanilhaDRE",1,6000]];
+const SERVICO_PREFIXO = "DemonstracaoResultadoExercicioSP";
+
+function rng(seed){ let s = seed >>> 0; return () => { s = (Math.imul(s,1664525) + 1013904223) >>> 0; return s / 4294967296; }; }
+function hashStr(str){ let h = 2166136261 >>> 0; for (let i=0;i<str.length;i++){ h ^= str.charCodeAt(i); h = Math.imul(h,16777619); } return h >>> 0; }
+
+function efetivo(p,c){ return p.refsUso.map((u,i) => u || (c.contarOrcamento && p.refsOrcamento[i])); }
+function classificar(p,c){
+  if (!p.configurou) return "nao";
+  const e = efetivo(p,c);
+  if (!e.some(Boolean)) return "exp";
+  return e.slice(0,c.constanciaM).filter(Boolean).length >= c.constanciaN ? "con" : "eve";
+}
+function ultimoUso(p,c){ const i = efetivo(p,c).findIndex(Boolean); return i === -1 ? "—" : REFERENCIAS[i]; }
+function ttv(p,c){ return efetivo(p,c).some(Boolean) ? p.ttvBase : null; }
+
+function gerarParceiros(imp){
+  const r = rng(imp.seed);
+  const [pConf,pUso,pCon] = imp.dimensoes;
+  const total = Math.round(imp.elegiveis * imp.cobertura);
+  const out = [];
+  for (let i=0;i<total;i++){
+    const x = r();
+    const configurou = x < pConf;
+    const taxa = x < pCon ? 0.78 : x < pUso ? 0.2 : 0;
+    const refsUso = REFERENCIAS.map(() => r() < taxa);
+    const taxaOrc = configurou && taxa === 0 ? (r() < 0.45 ? 0.35 : 0) : 0;
+    const refsOrcamento = REFERENCIAS.map(() => r() < taxaOrc);
+    const sufixo = i >= NOMES.length ? " " + String.fromCharCode(65 + Math.floor(i / NOMES.length)) : "";
+    const cnpj = `${String(10+Math.floor(r()*89))}.${String(Math.floor(r()*999)).padStart(3,"0")}.${String(Math.floor(r()*999)).padStart(3,"0")}/0001-${String(Math.floor(r()*99)).padStart(2,"0")}`;
+    out.push({ nome: NOMES[i % NOMES.length] + sufixo, cnpj,
+      uni: UNIDADES[Math.floor(r()*UNIDADES.length)], cons: CONSULTORES[Math.floor(r()*CONSULTORES.length)],
+      seg: SEGMENTOS[Math.floor(r()*SEGMENTOS.length)], novo: r() < 0.22, configurou, refsUso, refsOrcamento,
+      ttvBase: Math.round(12 + r()*130), chave: "" });
+    out[i].chave = out[i].cnpj + out[i].nome;
+  }
+  return out;
+}
+
+function agregarServicos(parceiros, imp){
+  const out = [];
+  for (const p of parceiros){
+    if (!p.configurou) continue;
+    const r = rng((hashStr(p.cnpj) ^ imp.seed) >>> 0);
+    const refs = REFERENCIAS.filter((_,i) => p.refsUso[i]);
+    const referencias = refs.length ? refs : [REFERENCIAS[0]];
+    for (const [n,peso,base] of SERVICOS_DRE){
+      for (const ref of referencias){
+        const qtd = Math.round(peso * (0.15 + r()*0.6));
+        if (qtd <= 0) continue;
+        const medio = Math.max(1, Math.round(base * (0.6 + r()*0.9)));
+        const menor = Math.max(1, Math.round(medio * (0.2 + r()*0.3)));
+        const maior = Math.round(medio * (1.5 + r()*4));
+        out.push({ parceiro:p.nome, cnpj:p.cnpj, servico:`${SERVICO_PREFIXO}.${n}`, metodo:n, referencia:ref,
+          qtd, tempoTotal: medio*qtd, menor, maior, medio });
+      }
+    }
+  }
+  return out.sort((a,b) => b.qtd - a.qtd);
+}
+
+/* ===================== formatação ===================== */
+const fmt = n => n.toLocaleString("pt-BR");
+const fmtMs = n => n >= 1000 ? `${(n/1000).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})} s` : `${fmt(n)} ms`;
+const pct = (a,b) => b ? `${((a/b)*100).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})}%` : "0,0%";
+const pct1 = v => `${(v*100).toLocaleString("pt-BR",{minimumFractionDigits:1,maximumFractionDigits:1})}%`;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const $ = id => document.getElementById(id);
+
+/* ===================== estado ===================== */
+const VAZIO = { uni:"", cons:"", seg:"", novo:"" };
+const S = { imp: CATALOGO[0], parceiros: [], criterios: {...CRITERIOS_PADRAO["CTB.DRE.DIN"]},
+  filtros: {...VAZIO}, pendentes: {...VAZIO}, unidadeSel: null, parceiroSel: null, estagio: new Map() };
+
+function carregar(alvo){
+  const achou = CATALOGO.find(c => c.id.toUpperCase() === alvo.toUpperCase().trim());
+  if (!achou){ $("erroId").hidden = false; return; }
+  $("erroId").hidden = true;
+  S.imp = achou; S.parceiros = gerarParceiros(achou);
+  S.criterios = {...CRITERIOS_PADRAO[achou.id]};
+  S.filtros = {...VAZIO}; S.pendentes = {...VAZIO}; S.unidadeSel = null; S.parceiroSel = null;
+  $("idInput").value = achou.id;
+  document.querySelectorAll("#filtros select").forEach(s => s.value = "");
+  reclassificar(); render();
+}
+function reclassificar(){ S.estagio = new Map(S.parceiros.map(p => [p.chave, classificar(p, S.criterios)])); }
+const est = p => S.estagio.get(p.chave);
+const passaFiltros = (p, f, semUni) =>
+  (semUni || !f.uni || p.uni === f.uni) && (!f.cons || p.cons === f.cons) && (!f.seg || p.seg === f.seg) &&
+  (!f.novo || (f.novo === "novo" ? p.novo : !p.novo));
+
+/* ===================== render ===================== */
+function render(){
+  const { imp, criterios } = S;
+  const padrao = CRITERIOS_PADRAO[imp.id];
+  const alterado = JSON.stringify(criterios) !== JSON.stringify(padrao);
+
+  $("tabTitulo").textContent = `Monitoramento · ${imp.nome}`;
+  document.title = `Monitoramento · ${imp.nome}`;
+  $("impNome").textContent = imp.nome;
+  $("impSub").textContent = `liberada ${imp.liberacao} · módulo ${imp.modulo}`;
+  $("tituloImp").textContent = imp.nome;
+  const cb = $("critBadge");
+  cb.className = "crit-badge mono" + (alterado ? " alt" : "");
+  cb.innerHTML = `uso efetivo: <b>${esc(criterios.contarOrcamento ? "lançamentos (inclui orçamento)" : imp.criterios.uso)}</b> · constância: <b>${criterios.constanciaN} de ${criterios.constanciaM} referências</b>${alterado ? '<span class="w">· alterado</span>' : ""}`;
+
+  const lista = S.parceiros.filter(p => passaFiltros(p, S.filtros) && (!S.unidadeSel || p.uni === S.unidadeSel));
+  const contagem = { nao:0, exp:0, eve:0, con:0 };
+  lista.forEach(p => contagem[est(p)]++);
+  const total = lista.length;
+  const comTelemetria = Math.round(imp.elegiveis * imp.cobertura);
+  const elegiveis = Math.round(imp.elegiveis * (total / Math.max(1, comTelemetria)));
+
+  // KPIs
+  const kpis = [{ t:"Parceiros elegíveis", v:fmt(elegiveis), s:`base com o módulo ${imp.modulo}`, cor:"var(--muted-fg)", corTexto:"var(--fg)", f:0 },
+    ...ESTAGIOS.map(e => ({ t:e.nome, v:fmt(contagem[e.k]), s:`${pct(contagem[e.k],total)} dos com telemetria`, cor:e.cor, corTexto:e.corTexto, f: total ? contagem[e.k]/total : 0 }))];
+  $("kpis").innerHTML = kpis.map(k => `<div class="card kpi" style="border-top-color:${k.cor}">
+    <p class="t">${k.t}</p><p class="v num" style="color:${k.corTexto}">${k.v}</p><p class="s mono num">${k.s}</p>
+    ${k.f > 0 ? `<div class="bar"><i style="width:${(k.f*100).toFixed(1)}%;background:${k.cor}"></i></div>` : ""}</div>`).join("");
+
+  // distribuição
+  $("distInfo").textContent = `${fmt(total)} parceiros com telemetria · soma 100%`;
+  $("faixa").innerHTML = ESTAGIOS.map(e => { const f = total ? contagem[e.k]/total : 0;
+    return `<div title="${e.nome} — ${fmt(contagem[e.k])} · ${pct(contagem[e.k],total)}" style="flex:${Math.max(f,0.001)};background:${e.cor}">
+      ${f > 0.07 ? `<span class="mono num" style="color:${e.escuro ? "#fff" : "#2e3c50"}">${pct(contagem[e.k],total)}</span>` : ""}</div>`; }).join("");
+  $("distItens").innerHTML = ESTAGIOS.map(e => `<div class="item"><i style="background:${e.cor}"></i><div><b>${e.nome}</b><span class="mono num">${fmt(contagem[e.k])} · ${pct(contagem[e.k],total)}</span></div></div>`).join("");
+
+  // ranking
+  const porUni = {};
+  S.parceiros.filter(p => passaFiltros(p, S.filtros, true)).forEach(p => (porUni[p.uni] ??= []).push(p));
+  const ranking = Object.entries(porUni).map(([u,ps]) => { const c = {nao:0,exp:0,eve:0,con:0}; ps.forEach(p => c[est(p)]++);
+    return { u, n:ps.length, ad:(c.eve+c.con)/ps.length, con:c.con/ps.length, exp:c.exp/ps.length }; }).sort((a,b) => b.ad - a.ad);
+  const topN = S.unidadeSel ? ranking : ranking.slice(0,10);
+  const corAd = v => v >= 0.45 ? "var(--stage-3)" : v >= 0.3 ? "var(--stage-2)" : "var(--warn)";
+  $("ranking").innerHTML = topN.map((l,i) => `<tr class="click${S.unidadeSel === l.u ? " sel" : ""}" data-uni="${esc(l.u)}" tabindex="0">
+      <td class="num muted">${i+1}</td><td style="font-weight:500">${esc(l.u)}</td><td class="right num">${l.n}</td>
+      <td><span class="pct mono num" style="color:${corAd(l.ad)};background:color-mix(in srgb, ${corAd(l.ad)} 12%, transparent)">${(l.ad*100).toFixed(1)}%</span></td>
+      ${[[l.con,"var(--stage-3)"],[l.exp,"var(--stage-1)"]].map(([v,cor]) => `<td><div class="mini"><span class="trk"><i style="width:${(v*100).toFixed(1)}%;background:${cor}"></i></span><span class="mono num">${(v*100).toFixed(1)}%</span></div></td>`).join("")}
+    </tr>`).join("") + (ranking.length > topN.length ? `<tr class="aviso-linha"><td colspan="6" class="mono">+ ${ranking.length - topN.length} unidades abaixo do top 10 · use o filtro Unidade para alcançá-las</td></tr>` : "");
+
+  // lista
+  $("countParc").textContent = fmt(total);
+  $("lista").innerHTML = lista.slice(0,80).map(p => { const e = ESTAGIOS.find(x => x.k === est(p)); const t = ttv(p, criterios);
+    return `<tr class="click${S.parceiroSel === p.chave ? " sel" : ""}" data-parc="${esc(p.chave)}" tabindex="0">
+      <td style="font-weight:500">${esc(p.nome)}${p.novo ? '<span class="badge-novo mono">NOVO</span>' : ""}</td>
+      <td class="mono num muted" style="font-size:11px">${p.cnpj}</td><td style="font-size:12px">${esc(p.uni)}</td>
+      <td class="mono" style="font-size:11px">${esc(p.cons)}</td>
+      <td><span class="pill" style="color:${e.corTexto};background:color-mix(in srgb, ${e.cor} 18%, transparent)"><i style="background:${e.cor}"></i>${e.nome}</span></td>
+      <td class="right mono num">${t ? t + "d" : "—"}</td><td class="right mono num muted">${ultimoUso(p, criterios)}</td></tr>`; }).join("")
+    || `<tr><td colspan="7" class="muted" style="text-align:center;padding:24px">Nenhum parceiro com esses filtros. Ajuste os filtros e clique em Atualizar.</td></tr>`;
+  $("listaFoot").innerHTML = `<span>Exibindo ${fmt(Math.min(80,total))} de ${fmt(total)}</span>
+    <span>Cobertura de telemetria: <b style="color:var(--fg)">${(imp.cobertura*100).toFixed(1)}%</b> (${fmt(total)}/${fmt(elegiveis)})</span>
+    ${S.unidadeSel ? `<button class="link" data-acao="limpaUni">filtrado por ${esc(S.unidadeSel)} · limpar</button>` : ""}`;
+
+  // serviços
+  const parcSel = S.parceiroSel ? lista.find(p => p.chave === S.parceiroSel) || null : null;
+  const servicos = agregarServicos(parcSel ? [parcSel] : lista, imp);
+  const totalCh = servicos.reduce((s,x) => s + x.qtd, 0);
+  $("servInfo").innerHTML = `${parcSel ? `parceiro <b style="color:var(--fg)">${esc(parcSel.nome)}</b>` : "mesma base filtrada"} · fonte <span class="mono">AD_TESSERVICECALL</span>`;
+  $("servicos").innerHTML = servicos.slice(0,120).map(s => `<tr>
+      <td><span style="display:block;font-size:12px;font-weight:500">${esc(s.parceiro)}</span><span class="sub mono num">${s.cnpj}</span></td>
+      <td><span style="display:block;font-size:12px;font-weight:500">${s.metodo}</span><span class="sub mono">${s.servico}</span></td>
+      <td class="mono num" style="font-size:11px">${s.referencia}</td><td class="right mono num">${fmt(s.qtd)}</td>
+      <td class="right mono num">${fmtMs(s.medio)}</td><td class="right mono num muted">${fmtMs(s.menor)}</td>
+      <td class="right mono num muted">${fmtMs(s.maior)}</td><td class="right mono num">${fmtMs(s.tempoTotal)}</td></tr>`).join("")
+    || `<tr><td colspan="8" class="muted" style="text-align:center;padding:24px;font-size:12px">Nenhum serviço executado na base filtrada.</td></tr>`;
+  $("servFoot").innerHTML = `<span>Exibindo ${fmt(Math.min(120,servicos.length))} de ${fmt(servicos.length)} linhas</span>
+    <span>Total de chamadas: <b style="color:var(--fg)">${fmt(totalCh)}</b></span><span>${fmt(parcSel ? 1 : total)} parceiros na base</span>
+    ${parcSel ? `<button class="link" data-acao="limpaParc">parceiro ${esc(parcSel.nome)} · limpar</button>` : ""}
+    ${S.unidadeSel && !parcSel ? `<button class="link" data-acao="limpaUni">filtrado por ${esc(S.unidadeSel)} · limpar</button>` : ""}`;
+
+  renderPendentes();
+  renderDialogo();
+}
+
+function renderPendentes(){
+  const sujo = JSON.stringify(S.pendentes) !== JSON.stringify(S.filtros);
+  $("pend").hidden = !sujo;
+}
+
+/* ===================== montagem estática ===================== */
+function montar(){
+  $("catalogo").innerHTML = CATALOGO.map(c => `<option value="${c.id}">${esc(c.nome)}</option>`).join("");
+  $("idsValidos").textContent = CATALOGO.map(c => c.id).join(", ");
+  $("notaIds").textContent = CATALOGO.map(c => c.id).join(", ");
+  $("legenda").innerHTML = ESTAGIOS.map(e => `<span><i class="dot" style="background:${e.cor}"></i>${e.nome}</span>`).join("");
+
+  const defs = [
+    { k:"uni", label:"Unidade", opts:UNIDADES, todos:"Todas" },
+    { k:"cons", label:"Consultor CS", opts:CONSULTORES, todos:"Todos" },
+    { k:"seg", label:"Segmentação", opts:SEGMENTOS, todos:"Todas" },
+  ];
+  $("filtros").innerHTML = defs.map(f => `<div><label for="f-${f.k}">${f.label}</label>
+      <select id="f-${f.k}" data-k="${f.k}"><option value="">${f.todos}</option>${f.opts.map(o => `<option>${esc(o)}</option>`).join("")}</select></div>`).join("")
+    + `<div><label for="f-novo">Parceiro</label><select id="f-novo" data-k="novo" style="width:150px"><option value="">Todos</option><option value="novo">Somente novos</option><option value="base">Somente da base</option></select></div>
+       <button class="btn primary" id="btnAtualizar">Atualizar</button><span class="pend" id="pend" hidden>filtros alterados — clique em Atualizar</span>`;
+
+  $("selN").innerHTML = [1,2,3,4,5,6].map(n => `<option>${n}</option>`).join("");
+  $("selM").innerHTML = [3,6,9,12].map(n => `<option>${n}</option>`).join("");
+
+  // eventos
+  $("filtros").addEventListener("change", e => { const k = e.target.dataset.k; if (!k) return; S.pendentes[k] = e.target.value; renderPendentes(); });
+  $("btnAtualizar").addEventListener("click", () => { S.filtros = {...S.pendentes}; S.unidadeSel = null; S.parceiroSel = null; render(); });
+  $("idInput").addEventListener("input", () => $("erroId").hidden = true);
+  $("idInput").addEventListener("keydown", e => { if (e.key === "Enter") carregar(e.target.value); });
+  $("idInput").addEventListener("change", e => { if (CATALOGO.some(c => c.id === e.target.value)) carregar(e.target.value); });
+  $("btnBuscar").addEventListener("click", () => carregar($("idInput").value));
+
+  const clicarLinha = e => {
+    const tr = e.target.closest("tr[data-uni], tr[data-parc]"); if (!tr) return;
+    if (tr.dataset.uni !== undefined){ S.unidadeSel = S.unidadeSel === tr.dataset.uni ? null : tr.dataset.uni; S.parceiroSel = null; }
+    else { S.parceiroSel = S.parceiroSel === tr.dataset.parc ? null : tr.dataset.parc; }
+    render();
+  };
+  ["ranking","lista"].forEach(id => {
+    $(id).addEventListener("click", clicarLinha);
+    $(id).addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); clicarLinha(e); } });
+  });
+  document.addEventListener("click", e => {
+    const a = e.target.closest("[data-acao]"); if (!a) return;
+    if (a.dataset.acao === "limpaUni") S.unidadeSel = null;
+    if (a.dataset.acao === "limpaParc") S.parceiroSel = null;
+    render();
+  });
+
+  const dlg = $("dlg");
+  $("btnCriterios").addEventListener("click", () => { renderDialogo(); dlg.showModal(); });
+  $("dlgFechar").addEventListener("click", () => dlg.close());
+  dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+  $("selN").addEventListener("change", e => { S.criterios.constanciaN = Math.min(+e.target.value, S.criterios.constanciaM); aplicarCriterios(); });
+  $("selM").addEventListener("change", e => { S.criterios.constanciaM = +e.target.value; S.criterios.constanciaN = Math.min(S.criterios.constanciaN, S.criterios.constanciaM); aplicarCriterios(); });
+  $("swOrc").addEventListener("click", () => { S.criterios.contarOrcamento = !S.criterios.contarOrcamento; aplicarCriterios(); });
+  $("btnRestaurar").addEventListener("click", () => { S.criterios = {...CRITERIOS_PADRAO[S.imp.id]}; aplicarCriterios(); });
+}
+function aplicarCriterios(){ reclassificar(); render(); }
+function renderDialogo(){
+  const c = S.criterios;
+  $("dlgTitulo").textContent = `Critérios de ${S.imp.nome}`;
+  $("selN").value = String(c.constanciaN);
+  $("selM").value = String(c.constanciaM);
+  $("swOrc").setAttribute("aria-checked", String(c.contarOrcamento));
+  $("dlgT0").textContent = `${S.imp.liberacao} — dataLiberacao do catálogo`;
+  $("btnRestaurar").disabled = JSON.stringify(c) === JSON.stringify(CRITERIOS_PADRAO[S.imp.id]);
+}
+
+montar();
+carregar("CTB.DRE.DIN");
+</script>
+</body>
+</html>

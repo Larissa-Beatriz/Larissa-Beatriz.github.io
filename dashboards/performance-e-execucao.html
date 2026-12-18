@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SER - Performance e Execução (demo)</title>
+<script src="../vendor/chart.umd.min.js"></script>
+<style>
+:root{--azul:#2e3c50;--verde:#66cc66;--cinza:#F2F0EF;--cinzaE:#808285;--roxo:#79397D;--marrom:#8C7368;--lilas:#7E79B8;--magenta:#B13F4D;--verde2:#7BBA3B;--ambar:#d99a1e}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif;background:#f6f6f5;color:#1f2933;font-size:14px}
+.top{background:#fff;border-bottom:3px solid var(--verde);padding:12px 24px;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.logo{width:34px;height:34px;border-radius:8px;background:var(--azul);display:grid;place-items:center;color:var(--verde);font-weight:800}
+.top h1{font-size:18px;margin:0;color:var(--azul)}.top small{color:var(--cinzaE)}
+.demo{margin-left:auto;background:#fff4e0;border:1px solid #f2d7a6;color:#7a4a00;font-size:12px;padding:5px 10px;border-radius:6px}
+main{padding:18px 24px;max-width:1400px;margin:0 auto}
+.card{background:#fff;border-radius:12px;border:1px solid #e6e4e2;padding:16px}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;border-left:4px solid var(--verde)}
+label{font-size:12px;font-weight:600;color:var(--cinzaE);display:block;margin-bottom:4px}
+input[type=month]{width:100%;padding:8px;border:1px solid #d9d6d3;border-radius:8px;font:inherit}
+.ms{position:relative}.ms-btn{width:100%;text-align:left;padding:8px 10px;border:1px solid #d9d6d3;border-radius:8px;background:#fff;font:inherit;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ms-pop{display:none;position:absolute;z-index:20;top:100%;left:0;right:0;background:#fff;border:1px solid #d9d6d3;border-radius:8px;margin-top:4px;max-height:240px;overflow:auto;box-shadow:0 8px 24px rgba(0,0,0,.1)}
+.ms.open .ms-pop{display:block}.ms-pop label{display:flex;gap:8px;align-items:center;padding:6px 10px;margin:0;color:#1f2933;font-weight:400;font-size:13px;cursor:pointer}
+.ms-pop label.all{font-weight:700;border-bottom:1px solid #eee}
+.actions{display:flex;gap:8px;align-items:end}
+.btn{padding:9px 14px;border-radius:8px;border:1px solid var(--azul);background:var(--azul);color:#fff;font:inherit;font-weight:600;cursor:pointer}.btn.ghost{background:#fff;color:var(--azul)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}.chip{background:#eaf6ea;border:1px solid #cfe8cf;color:#2d5a2d;border-radius:20px;padding:3px 10px;font-size:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:14px 0}
+.kpi{background:#fff;border:1px solid #e6e4e2;border-radius:12px;padding:14px 14px 12px 18px;position:relative;cursor:pointer;transition:.15s}
+.kpi:before{content:"";position:absolute;left:0;top:10px;bottom:10px;width:4px;border-radius:4px;background:var(--c)}
+.kpi.sel{box-shadow:0 0 0 2px var(--c) inset}.kpi span{font-size:12px;color:var(--cinzaE);font-weight:600}.kpi b{display:block;font-size:24px;color:var(--azul);margin-top:4px}.kpi i{font-style:normal;font-size:12px;color:var(--cinzaE)}
+.grid2{display:grid;grid-template-columns:2fr 1fr;gap:14px}@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+h3{margin:0 0 10px;font-size:15px;color:var(--azul)}.hint{font-size:12px;color:var(--cinzaE);margin:-6px 0 10px}
+table{width:100%;border-collapse:collapse;font-size:13px}th{background:var(--cinza);color:var(--azul);text-align:left;padding:8px;position:sticky;top:0;cursor:pointer}td{padding:7px 8px;border-top:1px solid #eee}
+tr.click:hover td{background:#f4faf4;cursor:pointer}.num{text-align:right;font-variant-numeric:tabular-nums}
+.st{font-size:11px;font-weight:700;padding:2px 8px;border-radius:20px;color:#fff}.st.ok{background:var(--verde2)}.st.at{background:var(--ambar)}.st.cr{background:var(--magenta)}
+.pills{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}.pill{border:1px solid #d9d6d3;background:#fff;border-radius:20px;padding:4px 12px;font:inherit;font-size:12px;cursor:pointer}.pill.on{background:var(--azul);color:#fff;border-color:var(--azul)}
+.tablewrap{max-height:420px;overflow:auto}
+</style>
+</head>
+<body>
+<div class="top"><div class="logo">S</div><div><h1>SER - Performance e Execução</h1><small>Capacidade produtiva e execução dos consultores de serviços</small></div><span class="demo">Versão demo · dados fictícios</span></div>
+<main>
+  <div class="card filters" id="filters">
+    <div><label>Mês inicial</label><input type="month" id="ini" value="2026-01"></div>
+    <div><label>Mês final</label><input type="month" id="fim" value="2026-11"></div>
+    <div><label>Unidade</label><div class="ms" id="f-unidade"></div></div>
+    <div><label>Liderança</label><div class="ms" id="f-lider"></div></div>
+    <div><label>Consultor</label><div class="ms" id="f-consultor"></div></div>
+    <div><label>Cargo</label><div class="ms" id="f-cargo"></div></div>
+    <div class="actions"><button class="btn" id="aplicar">Aplicar filtros</button><button class="btn ghost" id="limpar">Limpar</button></div>
+  </div>
+  <div class="chips" id="chips"></div>
+  <div class="kpis" id="kpis"></div>
+  <div class="grid2">
+    <div class="card"><h3>Evolução mensal</h3><p class="hint">Clique nos cards acima para comparar várias métricas. Clique na legenda para esconder uma série: o eixo se reajusta.</p><canvas id="evol" height="120"></canvas></div>
+    <div class="card"><h3>Funil de horas</h3><p class="hint">Da capacidade às horas faturáveis no período</p><canvas id="funil" height="230"></canvas></div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3>Consultores no período</h3><p class="hint">Efetividade = Σ horas produtivas ÷ Σ capacidade ajustada. Clique numa linha para filtrar o painel pelo consultor.</p>
+    <div class="pills" id="pills"></div>
+    <div class="tablewrap"><table id="tab"><thead><tr><th data-k="nome">Consultor</th><th data-k="unidade">Unidade</th><th data-k="lider">Liderança</th><th data-k="cap" class="num">Capacidade</th><th data-k="prod" class="num">Produtivas</th><th data-k="fat" class="num">Faturáveis</th><th data-k="bon" class="num">Bonificadas</th><th data-k="aus" class="num">Ausências</th><th data-k="ef" class="num">Efetividade</th><th>Status</th></tr></thead><tbody></tbody></table></div>
+  </div>
+</main>
+<script>
+// ---------- dados fictícios ----------
+let seed=11;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const UNIDADES=['Filial Norte','Filial Sul','Filial Centro','Delivery Center','Delivery Enterprise'];
+const CARGOS=['Consultor Jr','Consultor Pl','Consultor Sr','Especialista'];
+const NOMES=['Ana Lima','Bruno Reis','Carla Dias','Diego Moura','Elisa Nunes','Fábio Costa','Gabriela Alves','Hugo Pires','Íris Souza','João Rocha','Karen Melo','Lucas Prado','Marina Luz','Nicolas Teles','Olívia Sá','Paulo Vaz','Renata Lins','Sérgio Paiva','Tânia Couto','Vitor Lemos','Yara Matos','Wagner Brito','Lívia Campos','Rafael Torres'];
+const LIDERES={};UNIDADES.forEach((u,i)=>LIDERES[u]=['Líder '+String.fromCharCode(65+i*2),'Líder '+String.fromCharCode(66+i*2)]);
+const CONS=NOMES.map((n,i)=>{const u=UNIDADES[i%5];return{nome:n,unidade:u,lider:LIDERES[u][i%2],cargo:CARGOS[Math.floor(rnd()*4)],perf:.62+rnd()*.38}});
+const MESES=[];for(let m=1;m<=11;m++)MESES.push('2026-'+String(m).padStart(2,'0'));
+const ROWS=[];CONS.forEach(c=>MESES.forEach((m,k)=>{const du=[22,20,21,20,21,21,23,21,21,22,20][k];const aus=rnd()<.25?Math.round(rnd()*16):0;const fer=rnd()<.08?80:0;
+ const cap=Math.max(0,du*8-aus-fer);const prod=cap*Math.min(1.05,c.perf*(.9+rnd()*.2));const fat=prod*(.7+rnd()*.2);const bon=prod*(.03+rnd()*.07);
+ ROWS.push({...c,mes:m,cap,prod,fat,bon,aus})}));
+// ---------- filtros em cascata ----------
+const state={unidade:[],lider:[],consultor:[],cargo:[]};let drill=null;
+function options(key){let base=CONS;if(key!=='unidade'&&state.unidade.length)base=base.filter(c=>state.unidade.includes(c.unidade));if((key==='consultor'||key==='cargo')&&state.lider.length)base=base.filter(c=>state.lider.includes(c.lider));
+ const f={unidade:'unidade',lider:'lider',consultor:'nome',cargo:'cargo'}[key];return[...new Set(base.map(c=>c[f]))].sort()}
+function buildMS(key){const el=document.getElementById('f-'+key);const opts=options(key);state[key]=state[key].filter(v=>opts.includes(v));
+ const all=opts.length&&state[key].length===opts.length;const lab=!state[key].length?'Todos':all?'Todos ('+opts.length+')':state[key].length>2?state[key].length+' selecionados':state[key].join(', ');
+ el.innerHTML=`<button class="ms-btn">${lab}</button><div class="ms-pop"><label class="all"><input type="checkbox" ${all?'checked':''}> Selecionar todos</label>${opts.map(o=>`<label><input type="checkbox" value="${o}" ${state[key].includes(o)?'checked':''}> ${o}</label>`).join('')}</div>`;
+ el.querySelector('.ms-btn').onclick=e=>{e.stopPropagation();document.querySelectorAll('.ms.open').forEach(x=>x!==el&&x.classList.remove('open'));el.classList.toggle('open')};
+ el.querySelector('.ms-pop').onclick=e=>e.stopPropagation();
+ el.querySelector('.all input').onchange=e=>{state[key]=e.target.checked?[...opts]:[];refreshFilters(key,true)};
+ el.querySelectorAll('.ms-pop label:not(.all) input').forEach(i=>i.onchange=()=>{state[key]=[...el.querySelectorAll('.ms-pop label:not(.all) input:checked')].map(x=>x.value);refreshFilters(key,true)});}
+function refreshFilters(changed,keepOpen){const order=['unidade','lider','consultor','cargo'];const i=order.indexOf(changed);order.forEach((k,j)=>{if(!changed||j>=i){const open=document.getElementById('f-'+k).classList.contains('open');buildMS(k);if(open&&keepOpen)document.getElementById('f-'+k).classList.add('open')}})}
+document.addEventListener('click',()=>document.querySelectorAll('.ms.open').forEach(x=>x.classList.remove('open')));
+// ---------- KPIs e gráficos ----------
+const KPIS=[{k:'cap',n:'Capacidade',c:'#2e3c50'},{k:'prod',n:'Horas produtivas',c:'#66cc66'},{k:'fat',n:'Horas faturáveis',c:'#7E79B8'},{k:'bon',n:'Horas bonificadas',c:'#8C7368'},{k:'aus',n:'Horas de ausência',c:'#B13F4D'},{k:'ef',n:'Efetividade',c:'#79397D',pct:1}];
+let selK=['prod','cap'],status='Todos',sortK='ef',sortD=1,evol,funil;
+const hh=v=>{const h=Math.floor(v),m=Math.round((v-h)*60);return h.toLocaleString('pt-BR')+':'+String(m===60?0:m).padStart(2,'0')};
+function filtered(){const a=document.getElementById('ini').value,b=document.getElementById('fim').value;return ROWS.filter(r=>r.mes>=a&&r.mes<=b&&(!state.unidade.length||state.unidade.includes(r.unidade))&&(!state.lider.length||state.lider.includes(r.lider))&&(!state.consultor.length||state.consultor.includes(r.nome))&&(!state.cargo.length||state.cargo.includes(r.cargo))&&(!drill||r.nome===drill))}
+const sum=(rs,k)=>rs.reduce((a,r)=>a+r[k],0);const ef=rs=>{const c=sum(rs,'cap');return c?sum(rs,'prod')/c*100:0};
+function render(){const rs=filtered();
+ const chips=[];['unidade','lider','consultor','cargo'].forEach(k=>{const v=state[k];if(!v.length)return;const nm={unidade:'Unidade',lider:'Liderança',consultor:'Consultor',cargo:'Cargo'}[k];if(v.length>5)chips.push(`${nm}: ${v.length} selecionados`);else v.forEach(x=>chips.push(nm+': '+x))});if(drill)chips.push('Drill: '+drill+' ✕');
+ document.getElementById('chips').innerHTML=chips.map(c=>`<span class="chip" ${c.startsWith('Drill')?'style="cursor:pointer" onclick="drill=null;render()"':''}>${c}</span>`).join('');
+ const vals={cap:sum(rs,'cap'),prod:sum(rs,'prod'),fat:sum(rs,'fat'),bon:sum(rs,'bon'),aus:sum(rs,'aus'),ef:ef(rs)};
+ document.getElementById('kpis').innerHTML=KPIS.map(k=>`<div class="kpi ${selK.includes(k.k)?'sel':''}" style="--c:${k.c}" data-k="${k.k}"><span>${k.n}</span><b>${k.pct?vals[k.k].toFixed(1).replace('.',',')+'%':hh(vals[k.k])}</b><i>${k.pct?'meta 85%':k.k==='cap'?'base 8h/dia útil':((vals[k.k]/vals.cap*100)||0).toFixed(1).replace('.',',')+'% da capacidade'}</i></div>`).join('');
+ document.querySelectorAll('.kpi').forEach(e=>e.onclick=()=>{const k=e.dataset.k;selK=selK.includes(k)?selK.filter(x=>x!==k):[...selK,k];if(!selK.length)selK=[k];render()});
+ const meses=[...new Set(rs.map(r=>r.mes))].sort();const lab=meses.map(m=>['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'][+m.slice(5)-1]+'/'+m.slice(2,4));
+ const ds=selK.map(k=>{const K=KPIS.find(x=>x.k===k);return{label:K.n,data:meses.map(m=>{const x=rs.filter(r=>r.mes===m);return k==='ef'?ef(x):sum(x,k)}),borderColor:K.c,backgroundColor:K.c,tension:.3,yAxisID:k==='ef'?'y1':'y',pointRadius:3}});
+ evol&&evol.destroy();evol=new Chart(document.getElementById('evol'),{type:'line',data:{labels:lab,datasets:ds},options:{interaction:{mode:'index',intersect:false},plugins:{tooltip:{callbacks:{label:c=>c.dataset.label+': '+(c.dataset.yAxisID==='y1'?c.parsed.y.toFixed(1)+'%':hh(c.parsed.y))}}},scales:{y:{beginAtZero:true,display:ds.some(d=>d.yAxisID==='y'),ticks:{callback:v=>v.toLocaleString('pt-BR')+'h'}},y1:{beginAtZero:true,max:110,display:ds.some(d=>d.yAxisID==='y1'),position:'right',grid:{drawOnChartArea:false},ticks:{callback:v=>v+'%'}}}}});
+ funil&&funil.destroy();funil=new Chart(document.getElementById('funil'),{type:'bar',data:{labels:['Capacidade','Produtivas','Faturáveis','Bonificadas'],datasets:[{data:[vals.cap,vals.prod,vals.fat,vals.bon],backgroundColor:['#2e3c50','#66cc66','#7E79B8','#8C7368'],borderRadius:6}]},options:{indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>hh(c.parsed.x)}}},scales:{x:{ticks:{callback:v=>v.toLocaleString('pt-BR')+'h'}}}}});
+ // tabela
+ const by={};rs.forEach(r=>{const o=by[r.nome]=by[r.nome]||{nome:r.nome,unidade:r.unidade,lider:r.lider,cap:0,prod:0,fat:0,bon:0,aus:0};['cap','prod','fat','bon','aus'].forEach(k=>o[k]+=r[k])});
+ let lin=Object.values(by).map(o=>({...o,ef:o.cap?o.prod/o.cap*100:0}));lin.forEach(o=>o.st=o.ef<70?'Crítico':o.ef<85?'Atenção':'OK');
+ const cnt={Todos:lin.length,OK:0,'Atenção':0,'Crítico':0};lin.forEach(o=>cnt[o.st]++);
+ document.getElementById('pills').innerHTML=Object.keys(cnt).map(s=>`<button class="pill ${s===status?'on':''}" data-s="${s}">${s} (${cnt[s]})</button>`).join('');
+ document.querySelectorAll('.pill').forEach(p=>p.onclick=()=>{status=p.dataset.s;render()});
+ if(status!=='Todos')lin=lin.filter(o=>o.st===status);lin.sort((a,b)=>(a[sortK]>b[sortK]?1:-1)*sortD);
+ document.querySelector('#tab tbody').innerHTML=lin.map(o=>`<tr class="click" data-n="${o.nome}"><td>${o.nome}</td><td>${o.unidade}</td><td>${o.lider}</td><td class="num">${hh(o.cap)}</td><td class="num">${hh(o.prod)}</td><td class="num">${hh(o.fat)}</td><td class="num">${hh(o.bon)}</td><td class="num">${hh(o.aus)}</td><td class="num">${o.ef.toFixed(1).replace('.',',')}%</td><td><span class="st ${o.st==='OK'?'ok':o.st==='Atenção'?'at':'cr'}">${o.st}</span></td></tr>`).join('');
+ document.querySelectorAll('#tab tbody tr').forEach(t=>t.onclick=()=>{drill=drill===t.dataset.n?null:t.dataset.n;render()});}
+document.querySelectorAll('#tab th[data-k]').forEach(th=>th.onclick=()=>{const k=th.dataset.k;sortD=sortK===k?-sortD:1;sortK=k;render()});
+document.getElementById('aplicar').onclick=render;
+document.getElementById('limpar').onclick=()=>{Object.keys(state).forEach(k=>state[k]=[]);drill=null;status='Todos';refreshFilters();render()};
+refreshFilters();render();
+</script>
+</body>
+</html>

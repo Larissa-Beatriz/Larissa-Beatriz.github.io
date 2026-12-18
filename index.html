@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Portfólio da Larissa Silva</title>
+<meta name="claude:search" content="Portfólio profissional de uma analista de dados, com protótipos navegáveis de sistemas, painéis de BI e telas de design. O visitante abre cada projeto numa janela e navega pelos dados fictícios. Visual cinza alumínio com preto e um laranja de destaque, e um bloco de consulta SQL que lista os projetos.">
+<meta name="description" content="Larissa Silva, analista de dados: protótipos, painéis de BI e projetos de regra de negócio em SQL.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9eaec,#141517);--ink:light-dark(#16181b,#e9eaec);--soft:light-dark(#555a61,#a3a7ad);--line:light-dark(#c9cbcf,#2c2e32);--card:light-dark(#f6f6f7,#1c1d20);--term:#16181b;--orange:#ff4f00;--mono:"Geist Mono",ui-monospace,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+html{scroll-padding-top:72px;scroll-behavior:smooth}
+a{color:inherit}
+h1,h2,h3{font-weight:500;line-height:1.05;margin:0;letter-spacing:-.02em}
+h2{font-size:clamp(32px,4.4vw,48px)}
+.w{max-width:1240px;margin:0 auto;padding:0 clamp(16px,4vw,40px)}
+:focus-visible{outline:3px solid var(--orange);outline-offset:3px;border-radius:4px}
+.btn{display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border-radius:999px;font:500 15px Geist,sans-serif;text-decoration:none;cursor:pointer;border:1px solid var(--ink);background:transparent;color:var(--ink)}
+.btn.main{background:var(--ink);color:var(--bg)}
+.btn:hover{border-color:var(--orange)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+
+<style>
+nav{position:sticky;top:0;z-index:10;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .w{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:60px}
+nav b{font-weight:600}
+nav .links{display:flex;gap:4px;overflow-x:auto}
+nav .links a{text-decoration:none;padding:10px 10px;font-size:15px;color:var(--soft);white-space:nowrap}
+nav .links a:hover{color:var(--ink)}
+@media(max-width:640px){nav .links a:not(.k){display:none}}
+</style>
+<nav aria-label="Seções"><div class="w">
+  <b>Larissa Silva</b>
+  <div class="links"><a class="k" href="#projetos">Projetos</a><a href="#paineis">Painéis</a><a href="#telas">Telas</a><a href="#sobre">Sobre</a><a class="k" href="#contato">Contato</a></div>
+</div></nav>
+
+<style>
+.hero{padding:clamp(40px,7vw,88px) 0 clamp(48px,7vw,96px)}
+.hero .w{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,64px);align-items:center}
+.hero h1{font-size:clamp(44px,6.4vw,84px)}
+.hero .role{font-size:clamp(20px,2.2vw,26px);margin:18px 0 14px;color:var(--ink)}
+.hero p{color:var(--soft);max-width:34em;margin:0 0 28px;font-size:17px}
+.hero .acts{display:flex;flex-wrap:wrap;gap:10px}
+.term{background:var(--term);color:#e9eaec;border-radius:14px;overflow:hidden;font-family:var(--mono);font-size:14px;box-shadow:0 30px 60px -30px rgba(0,0,0,.45)}
+.term .bar{display:flex;justify-content:space-between;padding:10px 16px;border-bottom:1px solid #2c2e32;color:#8c9096;font-size:12.5px}
+.term pre{margin:0;padding:18px 18px 16px;line-height:1.6;white-space:pre-wrap}
+.term .k{color:var(--orange)}.term .s{color:#b9e2c8}.term .c{color:#7c8087}
+.term table{width:100%;border-collapse:collapse;font-size:13.5px}
+.term th{font-weight:400;color:#8c9096;text-align:left;padding:8px 18px;border-top:1px solid #2c2e32;border-bottom:1px solid #2c2e32}
+.term td{padding:0;border-bottom:1px solid #222428}
+.term td a{display:block;padding:11px 18px;text-decoration:none;color:#e9eaec}
+.term tr{position:relative}
+.term tbody tr:hover,.term tbody tr:focus-within{background:#202226}
+.term tbody tr:hover td:first-child,.term tbody tr:focus-within td:first-child{box-shadow:inset 3px 0 var(--orange)}
+.term .foot{padding:10px 18px;color:#7c8087;font-size:12.5px}
+@media(max-width:860px){.hero .w{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.term .opt{display:none}}
+</style>
+<header class="hero"><div class="w">
+  <div>
+    <h1>Larissa Silva</h1>
+    <div class="role">Analista de dados</div>
+    <p>Transformo regras de negócio em SQL, painéis e sistemas que as áreas usam no dia a dia. Nos últimos anos, na Sankhya, levei apurações fiscais, bonificações e cálculos de saving de planilhas manuais para motores dentro do sistema.</p>
+    <div class="acts"><a class="btn main" href="#projetos">Ver projetos</a><a class="btn" href="#contato">Falar comigo</a></div>
+  </div>
+  <div class="term" aria-label="Consulta que lista os projetos do portfólio">
+    <div class="bar"><span>portfolio.sql</span><span>Oracle</span></div>
+<pre><span class="k">SELECT</span> projeto, area, entrega
+  <span class="k">FROM</span> portfolio
+ <span class="k">WHERE</span> autora = <span class="s">'Larissa'</span>
+ <span class="k">ORDER BY</span> impacto <span class="k">DESC</span>;</pre>
+    <table>
+      <thead><tr><th>projeto</th><th>area</th><th class="opt">entrega</th></tr></thead>
+      <tbody id="qrows"></tbody>
+    </table>
+    <div class="foot" id="qfoot"></div>
+  </div>
+</div></header>
+
+<style>
+.sec{padding:clamp(56px,8vw,104px) 0;border-top:1px solid var(--line)}
+.sec .intro{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:24px;align-items:end;margin-bottom:clamp(32px,5vw,56px)}
+.sec .intro p{color:var(--soft);margin:0;max-width:36em}
+@media(max-width:860px){.sec .intro{grid-template-columns:minmax(0,1fr)}}
+.proj{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px);padding:clamp(28px,4vw,44px) 0;border-top:1px solid var(--line)}
+.proj:first-of-type{border-top:0;padding-top:0}
+.proj .area{color:var(--soft);font-size:15px;margin-bottom:10px}
+.proj h3{font-size:clamp(26px,3vw,34px);margin-bottom:18px}
+.proj dl{margin:0 0 18px}
+.proj dt{font-weight:600;font-size:15px}
+.proj dd{margin:2px 0 12px;color:var(--soft)}
+.proj dd.res{color:var(--ink)}
+.proj dd.res b{font-weight:600;color:var(--ink);background:linear-gradient(transparent 62%,rgba(255,79,0,.28) 62%)}
+.stack{font-family:var(--mono);font-size:13px;color:var(--soft);margin:0 0 18px}
+.more{display:flex;flex-wrap:wrap;gap:10px}
+.shot{display:block;width:100%;padding:0;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card);cursor:zoom-in;aspect-ratio:16/10;position:relative}
+.shot img{display:block;width:100%;height:100%;object-fit:cover;object-position:top left}
+.shot span{position:absolute;right:12px;bottom:12px;background:var(--term);color:#e9eaec;font:500 13.5px Geist,sans-serif;padding:8px 14px;border-radius:999px}
+.shot:hover{border-color:var(--orange)}
+@media(max-width:860px){.proj{grid-template-columns:minmax(0,1fr)}.proj .pic{order:-1}}
+.note{font-size:13.5px;color:var(--soft);margin-top:24px}
+</style>
+<section class="sec" id="projetos"><div class="w">
+  <div class="intro"><h2>Projetos</h2><p>Sistemas que desenvolvi no Agent Studio, a ferramenta de IA da plataforma Mitra usada pela Sankhya. Antes de construir no sistema, prototipei cada um para validar regra e fluxo com a área. Os protótipos abaixo são navegáveis.</p></div>
+  <div id="plist"></div>
+  <p class="note">Todos os protótipos e painéis usam dados fictícios ou anonimizados.</p>
+</div></section>
+
+<style>
+.grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(24px,3vw,40px)}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.tile h3{font-size:22px;margin:16px 0 8px}
+.tile p{color:var(--soft);margin:0 0 8px}
+@media(max-width:860px){.grid2,.grid3{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="sec" id="paineis"><div class="w">
+  <div class="intro"><h2>Painéis de BI</h2><p>Dashboards que construí ou reconstruí no BI da empresa, com SQL no Oracle e componentes em HTML e JavaScript. Recriados aqui com dados fictícios, com o mesmo visual e os mesmos filtros.</p></div>
+  <div class="grid2" id="dlist"></div>
+</div></section>
+
+<section class="sec" id="telas"><div class="w">
+  <div class="intro"><h2>Telas de design</h2><p>Propostas de interface que apresentei às áreas para aprovar um fluxo antes do desenvolvimento. Nomes de clientes e colegas foram trocados.</p></div>
+  <div class="grid3" id="tlist"></div>
+</div></section>
+
+<style>
+.about{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(24px,4vw,56px)}
+.about .lead{font-size:clamp(20px,2vw,24px);line-height:1.4;margin:20px 0 0;max-width:22em}
+.facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 40px}
+.facts h3{font-size:15px;font-weight:600;letter-spacing:0;margin-bottom:8px}
+.facts p,.facts ul{margin:0;color:var(--soft)}
+.facts ul{padding-left:18px}
+.facts li{margin:3px 0}
+.facts strong{color:var(--ink);font-weight:500}
+@media(max-width:860px){.about{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:560px){.facts{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="sec" id="sobre"><div class="w about">
+  <div>
+    <h2>Sobre</h2>
+    <p class="lead">Gosto da parte em que uma regra que só existia na cabeça de alguém vira uma consulta que qualquer pessoa consegue auditar.</p>
+  </div>
+  <div class="facts">
+    <div><h3>Experiência</h3><p><strong>Sankhya</strong><br>Analista de Dados Pleno, Inteligência de Dados, na Diretoria de Eficiência Operacional, até dezembro de 2026.</p></div>
+    <div><h3>Formação</h3><p><strong>Sistemas de Informação</strong>, Cruzeiro do Sul Virtual, 2025<br><strong>Gestão da Informação</strong>, Universidade Federal de Uberlândia, 2024</p></div>
+    <div><h3>No dia a dia</h3><ul><li>SQL no Oracle: consultas, views, procedures e CTEs</li><li>Otimização de objetos de banco com o time de sustentação</li><li>Mitra: Agent Studio e Analytics Studio</li><li>Componentes de BI em HTML e JavaScript</li><li>IA no trabalho: Claude, ChatGPT e agentes no Gemini Enterprise</li></ul></div>
+    <div><h3>Métodos</h3><ul><li>Lean Six Sigma (DMAIC), em projeto conduzido em grupo</li><li>SIPOC, Pareto e carta de controle</li><li>Mapeamento e redesenho de processos</li><li>Documentação de indicadores</li></ul></div>
+    <div><h3>Na faculdade</h3><p>Python, R, Metabase e modelagem dimensional.</p></div>
+  </div>
+</div></section>
+
+<style>
+.contact{background:var(--term);color:#e9eaec;padding:clamp(56px,8vw,104px) 0}
+.contact .w{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:32px;align-items:end}
+.contact p{color:#a3a7ad;margin:16px 0 0;max-width:30em}
+.contact ul{list-style:none;margin:0;padding:0}
+.contact li{border-top:1px solid #2c2e32}
+.contact li:last-child{border-bottom:1px solid #2c2e32}
+.contact a{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:20px 0;text-decoration:none;font-size:clamp(18px,2.2vw,26px);overflow-wrap:anywhere}
+.contact a small{font-size:14px;color:#8c9096;flex:none}
+.contact a:hover{color:var(--orange)}
+footer{padding:24px 0;font-size:13.5px;color:#7c8087;background:var(--term)}
+@media(max-width:860px){.contact .w{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="contact" id="contato"><div class="w">
+  <div><h2>Contato</h2><p>Estou aberta a vagas de análise de dados, BI e banco de dados. Se algum projeto daqui chamou sua atenção, me escreve.</p></div>
+  <ul>
+    <li><a href="mailto:larissabeatrizssilva@gmail.com">larissabeatrizssilva@gmail.com <small>E-mail</small></a></li>
+    <li><a href="https://www.linkedin.com/in/larissa-beatriz/" target="_blank" rel="noopener">linkedin.com/in/larissa-beatriz <small>LinkedIn</small></a></li>
+  </ul>
+</div></section>
+<footer><div class="w">Larissa Beatriz Santos Silva, 2026</div></footer>
+
+<style>
+dialog{width:min(1400px,96vw);height:92vh;max-height:92vh;padding:0;border:0;border-radius:14px;background:var(--card);color:var(--ink);overflow:hidden}
+dialog::backdrop{background:rgba(10,11,12,.7)}
+dialog[open]{display:flex;flex-direction:column}
+dialog .top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 8px 8px 18px;border-bottom:1px solid var(--line)}
+dialog .top b{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+dialog .top div{display:flex;gap:8px;flex:none}
+dialog .view{flex:1;overflow:auto;background:#fff}
+dialog iframe{width:100%;height:100%;border:0;display:block}
+dialog .view img{display:block;max-width:100%;margin:0 auto}
+@media(max-width:560px){dialog .top .nt{display:none}}
+</style>
+<dialog id="dlg" aria-labelledby="dlgt">
+  <div class="top"><b id="dlgt"></b><div><a class="btn nt" id="dlgn" href="#" target="_blank" rel="noopener">Abrir em nova aba</a><button class="btn main" id="dlgc" type="button">Fechar</button></div></div>
+  <div class="view" id="dlgv"></div>
+</dialog>
+
+<script>
+{
+const P=[
+ {id:'lei-do-bem',t:'Benefício fiscal da Lei do Bem',a:'Fiscal e P&D',e:'motor de custo por projeto',src:'prototipos/beneficio-fiscal-ativo-intangivel.html',img:'shots/beneficio-fiscal-ativo-intangivel.jpg',
+  prob:'A apuração do benefício era manual, feita uma vez por ano pela contabilidade e por uma consultoria, e deixava projetos de fora.',
+  fiz:'Estruturei em SQL os dados de folha, horas apontadas e alocação em projetos de P&D. Essa base serviu para construir no Agent Studio um motor que distribui o custo da folha por projeto e por hora, com memória de cálculo e parâmetros editáveis. Construí e evoluí o projeto desde 2024.',
+  res:'A apuração passou a ser trimestral e embasou <b>R$ 4 milhões de economia em impostos</b> no 1º semestre de 2026.',
+  st:'SQL Oracle, Agent Studio, regra de custo de folha, documentação do indicador',
+  extra:{t:'Parametrizações do motor',src:'prototipos/parametrizacoes-lei-do-bem.html'}},
+ {id:'bonificacao',t:'Central de Bonificação de Serviços',a:'Serviços',e:'sistema de solicitação e aprovação',src:'prototipos/central-de-bonificacao.html',img:'shots/central-de-bonificacao.jpg',
+  prob:'Horas de serviço bonificadas aos clientes geravam perda sem controle claro de quem pedia, quem aprovava e por quê.',
+  fiz:'Conduzi um projeto Lean Six Sigma (DMAIC) em grupo sobre o tema e desenvolvi a Central: solicitação, aprovação em alçadas, SLA por nível, regras parametrizáveis e painel de indicadores.',
+  res:'Redução de perdas projetada em <b>cerca de R$ 800 mil</b> nos 12 meses após a implantação.',
+  st:'DMAIC, Agent Studio, fluxo de aprovação, painel de indicadores'},
+ {id:'saving',t:'Motor de Saving',a:'Eficiência Operacional',e:'cálculo de hard e soft saving',src:'prototipos/motor-de-saving.html',img:'shots/motor-de-saving.jpg',
+  prob:'O time de Eficiência Operacional calculava o saving de cada projeto à mão, cada um de um jeito.',
+  fiz:'Desenvolvi um motor que calcula hard e soft saving conforme o tipo de projeto, buscando o custo-hora na folha com proteção de LGPD (média quando o grupo tem poucas pessoas) e mostrando a memória de cálculo. A ideia é levar depois para todas as áreas que trabalham com processos.',
+  st:'Regra de negócio, custo de folha, LGPD, Agent Studio'},
+ {id:'apontamento',t:'Apontamento de horas',a:'Eficiência Operacional',e:'apontamento a partir da agenda',src:'prototipos/apontamento-de-horas-eo.html',img:'shots/apontamento-de-horas-eo.jpg',
+  prob:'Apontar horas por projeto era trabalhoso e a gestão não via para onde o tempo do time ia.',
+  fiz:'Prototipei e especifiquei uma ferramenta em que as reuniões da agenda viram lançamentos com sugestão de projeto. A gestão vê horas por projeto e por área.',
+  st:'Protótipo, UX, especificação para o Agent Studio'},
+ {id:'implementacoes',t:'Monitoramento de Implementações',a:'Customer Success',e:'painel de adoção de rotinas',src:'prototipos/monitoramento-implementacoes.html',img:'shots/monitoramento-implementacoes.jpg',
+  prob:'Não havia uma visão de quais rotinas implantadas os clientes de fato usavam.',
+  fiz:'Prototipei um painel que classifica a adoção de cada rotina (constante, eventual ou não adotada) por cliente, unidade e consultor. Depois ele foi implementado no sistema.',
+  st:'SQL, protótipo, painel de BI'}
+];
+const D=[
+ {t:'Performance e Execução',src:'dashboards/performance-e-execucao.html',img:'shots/performance-e-execucao.jpg',d:'Capacidade x execução dos consultores, com filtros em cascata, vários indicadores no mesmo gráfico e detalhe por consultor. Otimizei a consulta em várias rodadas: filtros de período antecipados, CTEs unificadas e projeção dos meses futuros.'},
+ {t:'Análise de Absenteísmo',src:'dashboards/analise-de-absenteismo.html',img:'shots/analise-de-absenteismo.jpg',d:'Feito em consultas SQL e montado no Analytics Studio. Mostra o que é falta, o volume de atestados em horas e em dias, a média de dias e a taxa de recorrência. Reconstruí o componente quando ele parou de funcionar, recuperando parte do SQL de um backup.'},
+ {t:'Horas de Serviços',src:'dashboards/horas-de-servicos.html',img:'shots/horas-de-servicos.jpg',d:'Redesenho de um painel pouco legível: o primeiro nível virou componente HTML5 e os níveis de detalhe nativos ficaram. Separa horas faturáveis, internas e as três origens de horas bonificadas.'},
+ {t:'Gestão de Férias',src:'dashboards/gestao-de-ferias.html',img:'shots/gestao-de-ferias.jpg',d:'Calendário de férias da diretoria. Liberei a visão de todas as áreas para a equipe planejar coberturas, com alerta quando metade de uma área fica fora no mesmo dia.'}
+];
+const T=[
+ {t:'Validação por parceiro no Service Desk',img:'telas/tela-painel-servicos-service-desk.jpg',d:'Mostra por que um produto contratado está travado na liberação, com árvore de decisão e nível de confiança da prova de implantação.'},
+ {t:'Liberação manual e sugestão de lote',img:'telas/tela-liberacao-manual-e-lote.jpg',d:'Aprovação caso a caso e relatório que sugere a liberação em lote dos casos antigos.'},
+ {t:'Apontamento de horas para aprovação',img:'telas/tela-apontamento-eo.jpg',d:'Visão da pessoa colaboradora e visão da gestão, apresentadas para aprovar o piloto.'}
+];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const shot=(x,label)=>`<button class="shot" type="button" data-src="${x.src||''}" data-img="${x.src?'':x.img}" data-t="${esc(x.t)}"><img src="${x.img}" alt="Prévia: ${esc(x.t)}" loading="lazy"><span>${label}</span></button>`;
+
+document.getElementById('qrows').innerHTML=P.map(p=>`<tr><td><a href="#${p.id}">${esc(p.t)}</a></td><td><a href="#${p.id}" tabindex="-1">${esc(p.a)}</a></td><td class="opt"><a href="#${p.id}" tabindex="-1">${esc(p.e)}</a></td></tr>`).join('');
+document.getElementById('qfoot').textContent=P.length+' linhas retornadas. Clique em uma para ver o projeto.';
+
+document.getElementById('plist').innerHTML=P.map(p=>`<article class="proj" id="${p.id}">
+ <div>
+  <div class="area">${esc(p.a)}</div>
+  <h3>${esc(p.t)}</h3>
+  <dl><dt>Problema</dt><dd>${esc(p.prob)}</dd><dt>O que fiz</dt><dd>${esc(p.fiz)}</dd>${p.res?`<dt>Resultado</dt><dd class="res">${p.res}</dd>`:''}</dl>
+  <p class="stack">${esc(p.st)}</p>
+  <div class="more"><button class="btn main" type="button" data-src="${p.src}" data-t="${esc(p.t)}">Abrir protótipo</button>${p.extra?`<button class="btn" type="button" data-src="${p.extra.src}" data-t="${esc(p.extra.t)}">${esc(p.extra.t)}</button>`:''}</div>
+ </div>
+ <div class="pic">${shot(p,'Navegar')}</div>
+</article>`).join('');
+
+document.getElementById('dlist').innerHTML=D.map(d=>`<div class="tile">${shot(d,'Abrir painel')}<h3>${esc(d.t)}</h3><p>${esc(d.d)}</p></div>`).join('');
+document.getElementById('tlist').innerHTML=T.map(t=>`<div class="tile">${shot(t,'Ampliar')}<h3>${esc(t.t)}</h3><p>${esc(t.d)}</p></div>`).join('');
+
+const dlg=document.getElementById('dlg'),v=document.getElementById('dlgv'),nt=document.getElementById('dlgn');
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-src],[data-img]');
+  if(!b||!(b.dataset.src||b.dataset.img))return;
+  const src=b.dataset.src,img=b.dataset.img;
+  document.getElementById('dlgt').textContent=b.dataset.t;
+  v.innerHTML='';
+  if(src){const f=document.createElement('iframe');f.src=src;f.title=b.dataset.t;v.appendChild(f);nt.href=src}
+  else{const i=document.createElement('img');i.src=img;i.alt=b.dataset.t;v.appendChild(i);nt.href=img}
+  dlg.showModal();
+});
+document.getElementById('dlgc').addEventListener('click',()=>dlg.close());
+dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+dlg.addEventListener('close',()=>{v.innerHTML=''});
+}
+</script>
+</body>
+</html>

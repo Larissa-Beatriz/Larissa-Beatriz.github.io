@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>P&amp;C - Gestão de Férias (demo)</title>
+<style>
+:root{--azul:#2e3c50;--verde:#66cc66;--cinza:#F2F0EF;--cinzaE:#808285;--roxo:#79397D;--marrom:#8C7368;--lilas:#7E79B8;--magenta:#B13F4D;--verde2:#7BBA3B}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif;background:#f6f6f5;color:#1f2933;font-size:14px}
+.top{background:var(--azul);color:#fff;padding:14px 24px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}.top h1{margin:0;font-size:18px}.top small{opacity:.75}
+.demo{margin-left:auto;background:#fff4e0;color:#7a4a00;font-size:12px;padding:5px 10px;border-radius:6px}
+main{padding:18px 24px;max-width:1500px;margin:0 auto}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:end;margin-bottom:14px}label{font-size:12px;font-weight:600;color:var(--cinzaE);display:block;margin-bottom:4px}
+select,input{padding:8px;border:1px solid #d9d6d3;border-radius:8px;font:inherit;background:#fff}
+.nav{display:flex;gap:6px;align-items:center}.nav button{border:1px solid #d9d6d3;background:#fff;border-radius:8px;padding:8px 12px;cursor:pointer;font:inherit}.nav b{min-width:150px;text-align:center;color:var(--azul)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:14px}
+.kpi{background:#fff;border:1px solid #e6e4e2;border-left:4px solid var(--c);border-radius:12px;padding:12px 14px}.kpi span{font-size:12px;color:var(--cinzaE);font-weight:600}.kpi b{display:block;font-size:22px;color:var(--azul);margin-top:2px}
+.card{background:#fff;border:1px solid #e6e4e2;border-radius:12px;padding:0;overflow:auto}
+table{border-collapse:separate;border-spacing:0;font-size:12px;min-width:100%}
+th,td{border-bottom:1px solid #f0eeec;height:30px;padding:0}
+th{position:sticky;top:0;background:var(--cinza);color:var(--azul);font-weight:600;z-index:2}
+.name{position:sticky;left:0;background:#fff;z-index:1;min-width:230px;padding:0 12px;text-align:left;border-right:1px solid #e6e4e2}
+th.name{background:var(--cinza);z-index:3}.name small{display:block;color:var(--cinzaE);font-size:11px}
+.d{width:30px;min-width:30px;text-align:center;color:var(--cinzaE);font-size:11px}.we{background:#faf9f8}.today{box-shadow:inset 0 0 0 2px var(--verde)}
+td.d{position:relative}.v{position:absolute;inset:6px 0;background:var(--c)}.v.s{border-top-left-radius:6px;border-bottom-left-radius:6px;left:3px}.v.e{border-top-right-radius:6px;border-bottom-right-radius:6px;right:3px}
+.v.prog{background:repeating-linear-gradient(45deg,var(--c),var(--c) 4px,#fff 4px,#fff 7px);opacity:.8}
+.leg{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--cinzaE);margin:10px 2px}.leg i{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.grp td{background:#eef2f5;color:var(--azul);font-weight:700;padding-left:12px;position:sticky;left:0}
+.alert{background:#fdf1f2;border:1px solid #f2c9cf;color:#8a2d38;border-radius:10px;padding:10px 14px;font-size:13px;margin-bottom:14px}
+</style>
+</head>
+<body>
+<div class="top"><div><h1>P&amp;C - Gestão de Férias · Calendário</h1><small>Visão de toda a diretoria, liberada para a equipe planejar coberturas</small></div><span class="demo">Versão demo · dados fictícios</span></div>
+<main>
+ <div class="bar">
+  <div><label>Período</label><div class="nav"><button id="prev">◀</button><b id="lbl"></b><button id="next">▶</button></div></div>
+  <div><label>Área</label><select id="area"><option value="">Toda a diretoria</option></select></div>
+  <div><label>Buscar pessoa</label><input id="busca" placeholder="Nome..."></div>
+ </div>
+ <div class="kpis" id="kpis"></div>
+ <div id="alert"></div>
+ <div class="leg"><span><i style="background:#66cc66"></i>Férias aprovadas</span><span><i style="background:repeating-linear-gradient(45deg,#7E79B8,#7E79B8 4px,#fff 4px,#fff 7px)"></i>Programadas (a aprovar)</span><span><i style="background:#B13F4D"></i>Período concessivo vencendo</span><span><i style="background:#faf9f8;border:1px solid #ddd"></i>Fim de semana</span></div>
+ <div class="card"><table id="cal"></table></div>
+</main>
+<script>
+let s=5;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+const AREAS={'Inteligência de Dados':6,'Processos':5,'PMO':4,'Sustentação':6,'Melhoria Contínua':4};
+const PN=['Ana','Bruno','Carla','Diego','Elisa','Fábio','Gabi','Hugo','Íris','João','Karen','Lucas','Marina','Nicolas','Olívia','Paulo','Renata','Sérgio','Tânia','Vitor','Yara','Wagner','Lívia','Rafael','Beatriz'];
+const SN=['Lima','Reis','Dias','Moura','Nunes','Costa','Alves','Pires','Souza','Rocha'];
+const P=[];let k=0;Object.entries(AREAS).forEach(([a,n])=>{for(let i=0;i<n;i++,k++){const p={nome:PN[k]+' '+SN[(k*3)%10],area:a,cargo:i===0?'Coordenação':['Analista Jr','Analista Pl','Analista Sr','Especialista'][Math.floor(r()*4)],per:[]};
+ const nper=2;for(let j=0;j<nper;j++){const mm=j===0&&r()<.45?11:Math.floor(r()*11);const ini=new Date(2026,mm,1+Math.floor(r()*25));const dur=[10,15,20,30][Math.floor(r()*4)];const fim=new Date(ini);fim.setDate(fim.getDate()+dur-1);
+  p.per.push({ini,fim,st:ini>new Date(2026,11,12)&&r()<.6?'prog':(r()<.1?'venc':'ok')})}P.push(p)}});
+const $=i=>document.getElementById(i);Object.keys(AREAS).forEach(a=>$('area').add(new Option(a,a)));
+const MN=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
+let mes=11,ano=2026;const HOJE=new Date(2026,11,12);const COL={ok:'#66cc66',prog:'#7E79B8',venc:'#B13F4D'};
+function render(){$('lbl').textContent=MN[mes]+' '+ano;const nd=new Date(ano,mes+1,0).getDate();const days=Array.from({length:nd},(_,i)=>new Date(ano,mes,i+1));
+ const q=$('busca').value.toLowerCase();const ps=P.filter(p=>(!$('area').value||p.area===$('area').value)&&(!q||p.nome.toLowerCase().includes(q)));
+ const fora=d=>ps.filter(p=>p.per.some(x=>d>=x.ini&&d<=x.fim)).length;
+ const util=days.filter(d=>d.getDay()%6);const pico=Math.max(0,...util.map(fora));const diaPico=util.find(d=>fora(d)===pico);
+ const noMes=ps.filter(p=>p.per.some(x=>x.ini<=days[nd-1]&&x.fim>=days[0]));
+ $('kpis').innerHTML=[['Pessoas na visão',ps.length,'#2e3c50'],['Com férias no mês',noMes.length,'#66cc66'],['Pico de ausência no dia',pico+(diaPico?' · '+diaPico.getDate()+'/'+(mes+1):''),'#B13F4D'],['Programadas a aprovar',ps.reduce((a,p)=>a+p.per.filter(x=>x.st==='prog').length,0),'#7E79B8']].map(([a,b,c])=>`<div class="kpi" style="--c:${c}"><span>${a}</span><b>${b}</b></div>`).join('');
+ const areaPico=Object.keys(AREAS).map(a=>{const pa=ps.filter(p=>p.area===a);return[a,Math.max(0,...util.map(d=>pa.filter(p=>p.per.some(x=>d>=x.ini&&d<=x.fim)).length)),pa.length]}).filter(([a,m,n])=>n&&m/n>=.5);
+ $('alert').innerHTML=areaPico.length?`<div class="alert"><b>Atenção à cobertura:</b> ${areaPico.map(([a,m,n])=>`${a} terá ${m} de ${n} pessoas fora no mesmo dia`).join(' · ')}.</div>`:'';
+ let h='<tr><th class="name">Pessoa</th>'+days.map(d=>`<th class="d ${d.getDay()%6?'':'we'} ${+d===+HOJE?'today':''}">${d.getDate()}<br>${'DSTQQSS'[d.getDay()]}</th>`).join('')+'</tr>';
+ Object.keys(AREAS).forEach(a=>{const pa=ps.filter(p=>p.area===a);if(!pa.length)return;h+=`<tr class="grp"><td colspan="${nd+1}">${a} · ${pa.length} pessoas</td></tr>`;
+  pa.forEach(p=>{h+=`<tr><td class="name">${p.nome}<small>${p.cargo}</small></td>`+days.map(d=>{const x=p.per.find(x=>d>=x.ini&&d<=x.fim);let c='';if(x){const sday=+d===+x.ini||d.getDate()===1,eday=+d===+x.fim||d.getDate()===nd;c=`<span class="v ${x.st==='prog'?'prog':''} ${sday?'s':''} ${eday?'e':''}" style="--c:${COL[x.st]}" title="${p.nome}: ${x.ini.toLocaleDateString('pt-BR')} a ${x.fim.toLocaleDateString('pt-BR')}"></span>`}
+   return`<td class="d ${d.getDay()%6?'':'we'}">${c}</td>`}).join('')+'</tr>'})});
+ $('cal').innerHTML=h}
+$('prev').onclick=()=>{mes--;if(mes<0){mes=11;ano--}render()};$('next').onclick=()=>{mes++;if(mes>11){mes=0;ano++}render()};
+$('area').onchange=render;$('busca').oninput=render;render();
+</script>
+</body>
+</html>

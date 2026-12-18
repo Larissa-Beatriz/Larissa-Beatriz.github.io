@@ -1,0 +1,1155 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Central de Bonificação de Serviços</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+/* Layout: barra lateral de módulos + área de trabalho; cada módulo = uma etapa do fluxo to-be de bonificação (Serviços) */
+:root{
+  --ink:#1d2836; --muted:#5d6878; --line:#d9dee5; --bg:#f4f6f8; --panel:#ffffff;
+  --brand:#2e3c50; --accent:#2f8f3a; --accent-soft:#e3f3e2;
+  --ok:#2f8f3a; --warn:#b26a00; --warn-soft:#fff3dd; --bad:#b13f4d; --bad-soft:#fbe7ea; --info:#4b5fa8; --info-soft:#e8ecf8;
+  --display:"Archivo",system-ui,sans-serif; --body:"IBM Plex Sans",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --ink:#e7ebf0; --muted:#9aa5b4; --line:#2f3a48; --bg:#121821; --panel:#19212c;
+  --brand:#0e141c; --accent:#6fd06f; --accent-soft:#1f3322;
+  --ok:#6fd06f; --warn:#f0b04a; --warn-soft:#3a2d14; --bad:#f07c8a; --bad-soft:#3b1d22; --info:#9aaaf0; --info-soft:#22283f; color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --ink:#e7ebf0; --muted:#9aa5b4; --line:#2f3a48; --bg:#121821; --panel:#19212c;
+  --brand:#0e141c; --accent:#6fd06f; --accent-soft:#1f3322;
+  --ok:#6fd06f; --warn:#f0b04a; --warn-soft:#3a2d14; --bad:#f07c8a; --bad-soft:#3b1d22; --info:#9aaaf0; --info-soft:#22283f; color-scheme:dark;}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 var(--body)}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;letter-spacing:-.01em}
+h1{font-size:22px} h2{font-size:18px} h3{font-size:15px}
+.app{display:grid;grid-template-columns:240px 1fr;min-height:100%}
+aside{background:var(--brand);color:#e9eef4;padding:20px 14px;display:flex;flex-direction:column;gap:18px}
+.logo{font-family:var(--display);font-weight:800;font-size:17px;line-height:1.2}
+.logo small{display:block;font:500 12px var(--body);color:#a9b6c6;margin-top:4px}
+nav{display:flex;flex-direction:column;gap:2px}
+nav a{color:#c9d3df;text-decoration:none;padding:9px 10px;border-radius:6px;display:flex;justify-content:space-between;align-items:center;font-weight:500}
+nav a:hover{background:rgba(255,255,255,.07);color:#fff}
+nav a.on{background:rgba(102,204,102,.18);color:#fff;box-shadow:inset 3px 0 0 #66cc66}
+nav .badge{background:#66cc66;color:#14301a;border-radius:10px;font:600 11px var(--mono);padding:1px 7px}
+.side-note{margin-top:auto;font-size:12px;color:#a9b6c6;border-top:1px solid rgba(255,255,255,.12);padding-top:12px}
+.side-note button{margin-top:8px}
+main{padding:24px 28px 60px;min-width:0}
+.head{display:flex;justify-content:space-between;gap:16px;align-items:flex-start;flex-wrap:wrap;margin-bottom:18px}
+.head p{margin:4px 0 0;color:var(--muted);max-width:70ch}
+.demo{display:inline-block;background:var(--warn-soft);color:var(--warn);border:1px solid currentColor;border-radius:4px;font:600 11px var(--mono);padding:2px 7px;text-transform:uppercase;letter-spacing:.04em}
+.grid{display:grid;gap:14px}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))} .g2{grid-template-columns:repeat(2,minmax(0,1fr))} .g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:16px}
+.tile .n{font:700 28px var(--display);font-variant-numeric:tabular-nums}
+.tile .l{color:var(--muted);font-size:13px}
+.tile.alert{border-left:4px solid var(--bad)} .tile.warn{border-left:4px solid var(--warn)} .tile.good{border-left:4px solid var(--ok)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font:600 12px var(--body);color:var(--muted);text-transform:uppercase;letter-spacing:.03em;padding:8px;border-bottom:1px solid var(--line)}
+td{padding:9px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+tr.click{cursor:pointer} tr.click:hover td{background:var(--accent-soft)}
+.num{font-variant-numeric:tabular-nums;text-align:right;font-family:var(--mono);font-size:13px}
+.mono{font-family:var(--mono);font-size:13px}
+.scroll{overflow-x:auto}
+.pill{display:inline-block;border-radius:12px;padding:2px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.p-ok{background:var(--accent-soft);color:var(--ok)} .p-warn{background:var(--warn-soft);color:var(--warn)} .p-bad{background:var(--bad-soft);color:var(--bad)} .p-info{background:var(--info-soft);color:var(--info)} .p-mute{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+label{display:block;font-weight:600;font-size:13px;margin-bottom:4px}
+.hint{font-weight:400;color:var(--muted);font-size:12px}
+input,select,textarea{width:100%;font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:8px 10px}
+textarea{min-height:110px;resize:vertical}
+input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fields .full{grid-column:1/-1}
+button{font:600 14px var(--body);border-radius:6px;padding:8px 14px;cursor:pointer;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+:root[data-theme="dark"] button.primary{color:#0f1a10}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) button.primary{color:#0f1a10}}
+button.danger{color:var(--bad);border-color:var(--bad)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.checks{display:flex;flex-direction:column;gap:8px}
+.chk{display:grid;grid-template-columns:22px 1fr;gap:8px;padding:9px 10px;border-radius:6px;border:1px solid var(--line);font-size:13px}
+.chk b{display:block;font-size:13px}
+.chk .ic{font:700 14px var(--mono);text-align:center}
+.chk.ok{background:var(--accent-soft);border-color:transparent}.chk.ok .ic{color:var(--ok)}
+.chk.warn{background:var(--warn-soft);border-color:transparent}.chk.warn .ic{color:var(--warn)}
+.chk.bad{background:var(--bad-soft);border-color:transparent}.chk.bad .ic{color:var(--bad)}
+.chk.na{opacity:.7}
+.verdict{border-radius:8px;padding:14px;margin-top:12px}
+.verdict.bad{background:var(--bad-soft)} .verdict.ok{background:var(--accent-soft)} .verdict.info{background:var(--info-soft)}
+.verdict .big{font:700 17px var(--display)}
+.split{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px;align-items:start}
+.sticky{position:sticky;top:16px}
+.bars{display:flex;flex-direction:column;gap:7px}
+.bar{display:grid;grid-template-columns:150px 1fr 60px;gap:8px;align-items:center;font-size:13px}
+.bar .t{height:12px;background:var(--bg);border-radius:3px;overflow:hidden}
+.bar .t i{display:block;height:100%;background:var(--accent)}
+.timeline{border-left:2px solid var(--line);margin-left:6px;padding-left:14px;display:flex;flex-direction:column;gap:10px;font-size:13px}
+.timeline div{position:relative}
+.timeline div::before{content:"";position:absolute;left:-20px;top:6px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.mail{border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:13px}
+.mail .meta{font:12px var(--mono);color:var(--muted)}
+.mail pre{white-space:pre-wrap;font:13px/1.5 var(--body);margin:8px 0 0}
+dialog{border:none;border-radius:10px;padding:0;max-width:760px;width:94vw;background:var(--panel);color:var(--ink);box-shadow:0 20px 60px rgba(0,0,0,.35)}
+dialog::backdrop{background:rgba(10,15,22,.55)}
+.dlg{padding:20px;display:flex;flex-direction:column;gap:14px;max-height:88vh;overflow:auto}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:4px 12px;font-size:14px}
+.kv dt{color:var(--muted)} .kv dd{margin:0}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tabs button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.matrix td:first-child{font-weight:600}
+.small{font-size:13px;color:var(--muted)}
+ul.tight{margin:6px 0;padding-left:18px} ul.tight li{margin:3px 0}
+.toast{position:fixed;right:20px;bottom:20px;background:var(--brand);color:#fff;padding:12px 16px;border-radius:8px;max-width:360px;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.3);opacity:0;transform:translateY(10px);transition:.2s;pointer-events:none}
+.toast.on{opacity:1;transform:none}
+section[hidden]{display:none}
+@media (max-width:980px){.app{grid-template-columns:1fr}aside{position:static}.g4{grid-template-columns:repeat(2,1fr)}.split,.g2,.g3{grid-template-columns:1fr}.sticky{position:static}}
+@media (max-width:480px){main{padding:16px}.g4,.fields{grid-template-columns:1fr}.bar{grid-template-columns:100px 1fr 50px}.kv{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <div class="logo">Central de Bonificação<br>de Serviços<small>Protótipo para o Agent Studio · Projeto LSS Horas Bonificadas · v2, pós-tollgate 27/11</small></div>
+  <nav id="nav">
+    <a href="#painel" data-v="painel">Painel</a>
+    <a href="#nova" data-v="nova">Nova solicitação</a>
+    <a href="#aprovacoes" data-v="aprovacoes">Fila de aprovação <span class="badge" id="bQueue">0</span></a>
+    <a href="#monitor" data-v="monitor">Monitores e alertas <span class="badge" id="bAlert">0</span></a>
+    <a href="#emails" data-v="emails">Caixa de saída <span class="badge" id="bMail">0</span></a>
+    <a href="#licoes" data-v="licoes">Lições aprendidas</a>
+    <a href="#regras" data-v="regras">Regras e parâmetros</a>
+    <a href="#arquitetura" data-v="arquitetura">Desenho no Agent Studio</a>
+  </nav>
+  <div class="side-note">Todos os registros são <b>fictícios</b>, para demonstrar o fluxo. Nada aqui é dado do Sankhya. O que você faz fica salvo só neste navegador.
+    <br><button id="reset" type="button">Restaurar dados de exemplo</button></div>
+</aside>
+<main>
+
+<!-- PAINEL -->
+<section id="v-painel">
+  <div class="head"><div><h1>Painel da bonificação</h1>
+  <p>Como está o processo de bonificação: volume, taxa, custo, receita não faturada, unidades, parceiros e executantes. Depois, o funil da Central, o bonificômetro e a análise de causas do time.</p></div>
+  <span class="demo">dados fictícios</span></div>
+  <div class="tabs" id="pTabs"><button type="button" class="on" data-p="visao">Visão do processo</button><button type="button" data-p="funil">Funil e execução</button><button type="button" data-p="bonif">Bonificômetro</button><button type="button" data-p="fluxo">Fluxo de aprovação</button><button type="button" data-p="indic">Causas (análise do projeto)</button></div>
+
+  <div id="pVisao">
+   <div class="card row" style="gap:12px;align-items:flex-end">
+    <div><label for="vPer">Período</label><select id="vPer"><option value="10">jan/26–out/26</option><option value="3">Último trimestre</option><option value="1">Último mês</option></select></div>
+    <div><label for="vOrig">Origem</label><select id="vOrig"><option value="ALL">Serviços + Comercial</option><option value="SER">Serviços</option><option value="COM">Comercial</option></select></div>
+    <div><label for="vUnid">Unidade do pedido</label><select id="vUnid"></select></div>
+    <div><label for="vMet">Metodologia</label><select id="vMet"><option value="IMP">Implantação</option><option value="ALL">Implantação + Avulsos</option></select></div>
+    <p class="small" style="flex:1;min-width:220px;margin:0">Base: todas as horas bonificadas lançadas (TOP 44), passando ou não pela Central. A hora fica na unidade do pedido.</p>
+   </div>
+   <div class="grid g4" id="vTiles" style="margin-top:14px"></div>
+   <div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h3>Horas bonificadas e taxa por mês</h3><span class="small" id="vTrendNote"></span></div>
+    <p class="small" style="margin:4px 0 8px">Barras: horas bonificadas (Serviços e Comercial). Linha: horas bonificadas ÷ horas faturáveis, contra a meta.</p>
+    <div style="height:280px"><canvas id="cVisao" aria-label="Horas bonificadas e taxa por mês"></canvas></div></div>
+   <div class="card" style="margin-top:14px"><h3>Unidades</h3>
+    <p class="small" style="margin:4px 0 8px">Tendência = últimos 3 meses contra os 3 anteriores, em horas. "Dupla perda" = hora executada por consultor próprio de outra unidade: a do pedido perde a receita e ainda paga o executante.</p>
+    <div class="scroll"><table id="vUnidT"></table></div></div>
+   <div class="grid" style="margin-top:14px">
+    <div class="card"><h3>Parceiros (clientes) que mais recebem bonificação</h3><p class="small" style="margin:4px 0 8px">Os 10 maiores em horas. A coluna "acumulado" mostra quanto do total os primeiros concentram (Pareto).</p><div class="scroll"><table id="vCliT"></table></div></div>
+    <div class="card"><h3>Executantes</h3><p class="small" style="margin:4px 0 8px">Os 10 que mais executaram horas bonificadas. Prestadora terceira é paga de qualquer forma, então a hora bonificada vira custo direto.</p><div class="scroll"><table id="vExeT"></table></div></div>
+   </div>
+   <div class="grid g3" style="margin-top:14px">
+    <div class="card"><h3>Origem</h3><div class="bars" id="vOrigB"></div></div>
+    <div class="card"><h3>Próprio × terceiro</h3><div class="bars" id="vExeB"></div></div>
+    <div class="card"><h3>Motivos</h3><p class="small" style="margin:4px 0 8px">Coringa em laranja.</p><div class="bars" id="vMotB"></div></div>
+   </div>
+   <p class="small" style="margin:12px 0 0">Valores fictícios. <span class="pill p-warn">PENDENTE</span> Receita não faturada usa o preço de venda da hora em Regras e parâmetros; o protótipo traz R$ 200/h, o valor que o Claiton usou no tollgate 27/11, ainda não confirmado como preço de venda.</p>
+  </div>
+
+  <div id="pIndic" hidden>
+   <div class="card row" style="gap:12px;align-items:flex-end">
+    <div><label for="aOrig">Origem</label><select id="aOrig"><option value="SER">Serviços</option><option value="COM">Comercial</option><option value="ALL">Serviços + Comercial</option></select></div>
+    <div><label for="aBase">Cliente</label><select id="aBase"><option value="ALL">Base e novo</option><option value="Base">Só base</option><option value="Novo">Só novo</option></select></div>
+    <div><label for="aMet">Metodologia</label><select id="aMet"><option value="IMP">Implantação</option><option value="AVU">Serviços Avulsos (15/16)</option><option value="ALL">Todas</option></select></div>
+    <div><label for="a647">Parceiro 647 (matriz como cliente)</label><select id="a647"><option value="in">Incluído</option><option value="out">Excluído</option></select></div>
+    <p class="small" style="flex:1;min-width:220px;margin:0">Implantação e Avulsos têm etapas diferentes e não devem ser lidos juntos (decisão da Análise). "Todas" existe só para conferência.</p>
+   </div>
+   <div class="grid g4" id="aTiles" style="margin-top:14px"></div>
+
+   <div class="card" style="margin-top:14px">
+    <div class="row" style="justify-content:space-between"><h3>Carta de controle do % de horas bonificadas</h3><span class="small" id="aCartaNote"></span></div>
+    <p class="small" style="margin:4px 0 8px">Gráfico de valores individuais (carta I-AM): a linha central é a média do período e os limites de controle (LSC e LIC) mostram a variação natural do processo. Ponto fora dos limites indica causa especial, ou seja, algo diferente do comportamento de rotina que precisa ser investigado. Mês acima da meta, mas dentro dos limites, é variação comum: muda com ação no processo, não com caça a culpado.</p>
+    <div style="height:280px"><canvas id="cCarta" aria-label="Carta de controle mensal"></canvas></div>
+   </div>
+
+   <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h3>Pareto de rastreabilidade (regra exclusiva)</h3>
+     <p class="small" style="margin:4px 0 8px">Cada hora cai em um só bloco, pela ordem de gravidade do registro: sem FAP → SOLUCAO com menos de <span id="aMinSol">30</span> caracteres → motivo coringa → registro completo. A ordem é uma escolha de desenho, não estatística.</p>
+     <div style="height:250px"><canvas id="cPareto" aria-label="Pareto de rastreabilidade"></canvas></div></div>
+    <div class="card"><h3>Onde a bonificação nasce: etapa da jornada</h3>
+     <p class="small" style="margin:4px 0 8px">Horas bonificadas por etapa. Na Análise esta leitura veio da classificação por IA do texto das OS; aqui vem do campo de etapa da solicitação.</p>
+     <div class="bars" id="aEtapa"></div></div>
+   </div>
+
+   <div class="grid g3" style="margin-top:14px">
+    <div class="card"><h3>Tipo de executante</h3><p class="small" style="margin:4px 0 8px">Participação em horas e em lançamentos. Diferença grande entre as duas indica lançamentos poucos e pesados.</p><div class="scroll"><table id="aExec"></table></div></div>
+    <div class="card"><h3>Cliente base × novo</h3><p class="small" style="margin:4px 0 8px">Taxa de bonificação de cada grupo sobre as próprias horas faturáveis (CND_HIST_COM.BASE_NOVO).</p><div class="scroll"><table id="aBaseT"></table></div></div>
+    <div class="card"><h3>Origem: horas × projetos</h3><p class="small" style="margin:4px 0 8px">As duas leituras respondem perguntas diferentes: peso no indicador (horas) e frequência (projetos). Uma FAP pode ter as duas origens, então os % de FAPs não somam 100.</p><div class="scroll"><table id="aOrigT"></table></div></div>
+   </div>
+
+   <div class="grid g3" style="margin-top:14px">
+    <div class="card"><h3>Personalização</h3><p class="small" style="margin:4px 0 8px">% de FAPs de implantação com pelo menos uma bonificação, com e sem personalização.</p><div id="aPers"></div></div>
+    <div class="card"><h3>Pontos de detecção: Sintonia e Kickoff</h3><p class="small" style="margin:4px 0 8px">Cobertura de registro nas FAPs de implantação (CODMETOD 15/16 fora do denominador) e taxa de FAPs bonificadas com e sem registro.</p><div class="scroll"><table id="aCob"></table></div></div>
+    <div class="card"><h3>Concentração por FAP</h3><p class="small" style="margin:4px 0 8px">Maiores FAPs em horas. "Fora da curva" = acima de Q3 + 3×IIQ (amplitude entre o 1º e o 3º quartil) das FAPs bonificadas.</p><div class="scroll"><table id="aTop"></table></div></div>
+   </div>
+
+   <div class="card" style="margin-top:14px"><h3>Referências do projeto (base histórica, não recalculadas aqui)</h3>
+    <div class="scroll"><table id="aRef"></table></div>
+    <p class="small" style="margin:10px 0 0"><b>Fora do painel de propósito:</b> rotatividade de GP (Causa 11, descartada por base não confiável), segmentação por filial (abandonada pela reorganização de jan/26) e Operação Assistida como causa isolada (refutada após retirar a FAP 25517).</p>
+   </div>
+  </div>
+
+  <div id="pFunil" hidden>
+   <div class="card row" style="gap:12px;align-items:flex-end">
+    <div><label for="fuMes">Mês (competência)</label><select id="fuMes"></select></div>
+    <div><label for="fuOrig">Origem</label><select id="fuOrig"><option value="ALL">Serviços + Comercial</option><option value="SER">Serviços</option><option value="COM">Comercial</option></select></div>
+    <div><label for="fuUnid">Unidade executora</label><select id="fuUnid"></select></div>
+    <p class="small" style="flex:1;min-width:240px;margin:0"><span class="pill p-warn">PENDENTE</span> Competência = mês da decisão; caixa = mês em que a hora foi executada. Confirmar a definição com o Claiton.</p>
+   </div>
+   <div class="card" style="margin-top:14px"><h3>Funil em horas: do pedido à execução</h3>
+    <p class="small" style="margin:4px 0 10px">Horas são a medida principal. A contagem de solicitações aparece ao lado. R$ = horas × custo/hora vigente. A taxa de barradas usa só as horas já decididas (barradas + liberadas), pela decisão final de cada solicitação.</p>
+    <div id="fuFunil"></div></div>
+   <div class="grid g4" id="fuTiles" style="margin-top:14px"></div>
+   <div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h3>Liberado (competência) × executado (caixa) por mês</h3><span class="small" id="fuChartNote"></span></div>
+    <p class="small" style="margin:4px 0 8px">O liberado entra no mês da aprovação. O executado entra no mês do apontamento da OS. A diferença acumulada é o saldo aprovado que ainda pode ser consumido.</p>
+    <div style="height:260px"><canvas id="cFunil" aria-label="Liberado por competência e executado por caixa"></canvas></div></div>
+   <div class="card" style="margin-top:14px"><h3>Onde está passando: barradas × liberadas</h3>
+    <div class="tabs" id="fuDim" style="margin-top:8px"><button type="button" class="on" data-d="aprov">Por aprovador</button><button type="button" data-d="motivo">Por motivo</button><button type="button" data-d="unid">Por unidade</button><button type="button" data-d="origem">Por origem</button></div>
+    <div class="scroll"><table id="fuTbl"></table></div>
+    <p class="small" style="margin:10px 0 0">Aprovador que libera quase tudo de um mesmo motivo, ou motivo coringa com taxa de barradas perto de zero, é onde a governança deve olhar primeiro.</p></div>
+   <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h3>Barradas pela trava (antes de virar solicitação)</h3><p class="small" style="margin:4px 0 8px"><span class="pill p-warn">PENDENTE</span> Ainda não está decidido se a tentativa bloqueada entra como "barrada". O protótipo grava à parte, sem misturar com a taxa.</p><div id="fuTent"></div></div>
+    <div class="card"><h3>Parceria: investido × retorno</h3><p class="small" style="margin:4px 0 8px">Horas liberadas com motivo de parceria contra o retorno registrado. <span class="pill p-warn">PENDENTE</span> Fonte do retorno (contrato novo, MRR) ainda não mapeada no CRM. Valores fictícios.</p><div class="scroll"><table id="fuParc"></table></div></div>
+   </div>
+  </div>
+
+  <div id="pBonif" hidden>
+   <div class="card" style="border-left:4px solid var(--warn)"><b>Antes de ligar o disparo real:</b> o número precisa ser chancelado com o Claiton. Hoje circulam R$ 486 mil (bonificação Comercial apurada na base), R$ 2,6 mi (citado por ele, a R$ 200/h), R$ 3 mi e R$ 3,9 mi (Charter). O primeiro e-mail com número contestado tira a credibilidade da ferramenta.</div>
+   <div class="card row" style="gap:12px;align-items:flex-end;margin-top:14px">
+    <div><label for="bnMes">Mês de referência</label><select id="bnMes"></select></div>
+    <p class="small" style="flex:1;min-width:240px;margin:0">Disparo automático a cada <b id="bnFreq"></b> dias para os diretores de Serviços, Comercial, Estratégia e Financeiro. Cada diretoria recebe o recorte que é seu; Estratégia e Financeiro recebem o total.</p>
+    <button class="primary" type="button" id="btnBonif">Disparar bonificômetro (simulação)</button>
+   </div>
+   <div class="grid g2" id="bnCards" style="margin-top:14px"></div>
+  </div>
+
+  <div id="pFluxo" hidden>
+  <div class="grid g4" id="tiles"></div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h3>Horas solicitadas por etapa da jornada</h3><p class="small">Mostra onde a bonificação nasce: Sintonia, Kickoff, Personalização ou pós Go-Live.</p><div class="bars" id="barEtapa"></div></div>
+    <div class="card"><h3>Horas solicitadas por motivo</h3><p class="small">Motivos marcados como coringa ficam destacados.</p><div class="bars" id="barMotivo"></div></div>
+  </div>
+  <div class="card" style="margin-top:14px"><div class="row" style="justify-content:space-between"><h3>Últimas solicitações</h3><a href="#aprovacoes" class="small">Ver fila completa</a></div>
+  <div class="scroll"><table id="tblRecent"></table></div></div>
+  </div>
+</section>
+
+<!-- NOVA -->
+<section id="v-nova" hidden>
+  <div class="head"><div><h1>Nova solicitação de bonificação</h1>
+  <p>Substitui o pedido por e-mail ou WhatsApp. As checagens à direita rodam enquanto você preenche: o que é regra vira trava, o que é julgamento vai para aprovação na alçada certa.</p></div></div>
+  <div class="split">
+    <form class="card" id="form" novalidate>
+      <div class="fields">
+        <div><label for="fFap">Vínculo do projeto <span class="hint">(FAP, Rock On ou sem vínculo)</span></label>
+          <select id="fFap"></select></div>
+        <div id="rockBox" hidden><label for="fRock">ID do projeto no Rock On</label><input id="fRock" placeholder="ex.: RK-000123"></div>
+        <div><label for="fUnid">Unidade executora</label><select id="fUnid"></select></div>
+        <div><label for="fPedido">Pedido</label><input id="fPedido" readonly></div>
+        <div><label for="fCliente">Cliente</label><input id="fCliente" readonly></div>
+        <div><label for="fBase">Base ou novo <span class="hint">(CND_HIST_COM.BASE_NOVO)</span></label><input id="fBase" readonly></div>
+        <div><label for="fEtapa">Etapa em que a necessidade surgiu</label><select id="fEtapa"></select></div>
+        <div><label for="fMotivo">Motivo</label><select id="fMotivo"></select></div>
+        <div><label for="fOrigem">Origem identificada</label>
+          <select id="fOrigem"><option value="SER">Serviços (falha de execução ou planejamento)</option><option value="COM">Comercial (escopo vendido incorreto ou promessa fora da proposta)</option></select></div>
+        <div><label for="fExec">Executante</label>
+          <select id="fExec"><option value="Próprio">Consultor próprio</option><option value="Terceiro">Prestadora terceira</option></select></div>
+        <div><label for="fHoras">Horas a bonificar</label><input id="fHoras" type="number" min="0.5" step="0.5" value="6"></div>
+        <div><label for="fSolic">Solicitante</label><input id="fSolic" value="GP — Unidade Delivery (exemplo)"></div>
+        <div class="full" id="persBox" hidden>
+          <div class="fields">
+            <div><label for="fEst">Horas estimadas da personalização</label><input id="fEst" type="number" min="0" step="0.5"></div>
+            <div><label for="fReal">Horas realizadas até agora</label><input id="fReal" type="number" min="0" step="0.5"></div>
+          </div>
+        </div>
+        <div class="full" id="parcBox" hidden>
+          <div class="fields">
+            <div><label for="fParc">Parceiro ou oportunidade</label><input id="fParc" placeholder="Nome do parceiro ou da oportunidade no CRM"></div>
+            <div><label for="fRet">Retorno esperado</label><input id="fRet" placeholder="O que se espera em contrato novo ou MRR, e até quando"></div>
+          </div>
+        </div>
+        <div class="full"><label for="fJust">Justificativa <span class="hint" id="jCount"></span></label>
+          <textarea id="fJust" placeholder="O que aconteceu, em que etapa, o que foi entregue nessas horas e por que não pode ser cobrado do cliente."></textarea></div>
+        <div class="full"><label for="fEvid">Evidência <span class="hint">(link da ata, e-mail do cliente ou documento de Sintonia)</span></label><input id="fEvid" placeholder="https://..."></div>
+      </div>
+      <div class="row" style="margin-top:16px"><button class="primary" id="btnSubmit" type="submit">Enviar solicitação</button><button type="button" id="btnFill">Preencher com um caso de exemplo</button></div>
+    </form>
+    <div class="sticky">
+      <div class="card"><h3>Checagens automáticas</h3><p class="small">Cada linha corresponde a uma causa validada no projeto.</p>
+        <div class="checks" id="checks"></div>
+        <div id="verdict"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- APROVAÇÕES -->
+<section id="v-aprovacoes" hidden>
+  <div class="head"><div><h1>Fila de aprovação</h1>
+  <p>Cada aprovador vê só a própria alçada. Para aprovar é preciso registrar a lição aprendida; sem isso o caso não fecha. Clique em uma linha para abrir.</p></div>
+  <div class="row"><button type="button" id="btnSla">Rodar verificação de prazo (SLA)</button></div></div>
+  <div class="tabs" id="qTabs"></div>
+  <div class="card scroll"><table id="tblQueue"></table></div>
+</section>
+
+<!-- MONITOR -->
+<section id="v-monitor" hidden>
+  <div class="head"><div><h1>Monitores e alertas</h1>
+  <p>Rotinas que rodam sozinhas na base, sem ninguém pedir. Encontram o problema antes de ele virar bonificação ou depois que ela já aconteceu sem passar pelo fluxo.</p></div>
+  <div class="row"><button class="primary" type="button" id="btnRun">Rodar monitores agora</button></div></div>
+  <div class="grid g2" id="monitors"></div>
+</section>
+
+<!-- EMAILS -->
+<section id="v-emails" hidden>
+  <div class="head"><div><h1>Caixa de saída</h1>
+  <p>Simulação dos e-mails que a plataforma dispararia. No protótipo nada é enviado de verdade.</p></div>
+  <button type="button" id="btnClearMail">Limpar caixa</button></div>
+  <div class="grid" id="mails"></div>
+</section>
+
+<!-- LIÇÕES -->
+<section id="v-licoes" hidden>
+  <div class="head"><div><h1>Repositório de lições aprendidas</h1>
+  <p>Alimentado obrigatoriamente a cada aprovação. Serve para o consultor consultar antes do Kickoff e para revisar o catálogo de motivos.</p></div>
+  <input id="lSearch" placeholder="Buscar por etapa, motivo ou palavra" style="max-width:320px"></div>
+  <div class="grid" id="licoes"></div>
+</section>
+
+<!-- REGRAS -->
+<section id="v-regras" hidden>
+  <div class="head"><div><h1>Regras e parâmetros</h1>
+  <p>Tudo que é número de regra fica aqui, editável, e não escrito no código. Os valores marcados como exemplo ainda precisam ser definidos com o sponsor.</p></div></div>
+  <div class="grid g2">
+    <div class="card"><h3>Parâmetros</h3>
+      <div class="fields" style="margin-top:10px" id="params"></div>
+      <div class="row" style="margin-top:12px"><button class="primary" type="button" id="btnSaveP">Salvar parâmetros</button></div>
+    </div>
+    <div class="card"><h3>Catálogo de motivos</h3><p class="small">Motivos de Serviços e do Comercial, ponto de partida para a auditoria do cadastro. O motivo diz quem arca com a bonificação; motivo do Comercial encaminha a decisão ao Comercial. Coringa não bloqueia, mas sobe a alçada e entra no relatório de auditoria.</p>
+      <div class="scroll"><table id="tblMot"></table></div>
+      <div class="row" style="margin-top:10px"><select id="newMotO" style="width:auto" aria-label="Responsável pelo motivo"><option value="SER">Serviços</option><option value="COM">Comercial</option></select><input id="newMot" placeholder="Novo motivo" style="flex:1;min-width:160px"><button type="button" id="btnAddMot">Adicionar</button></div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>O que é automático e o que é aprovação</h3>
+  <div class="scroll"><table class="matrix" id="tblMatrix"></table></div></div>
+</section>
+
+<!-- ARQUITETURA -->
+<section id="v-arquitetura" hidden>
+  <div class="head"><div><h1>Como montar no Agent Studio</h1>
+  <p>Blueprint para transformar este protótipo no sistema real. A coluna "Depende de" mostra o que não se resolve só dentro do Agent Studio.</p></div></div>
+  <div class="card"><h3>Ação do plano → funcionalidade</h3><div class="scroll"><table id="tblMap"></table></div></div>
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card"><h3>Entidades (tabelas do sistema)</h3><div id="ents"></div></div>
+    <div class="card"><h3>Automações e agentes</h3><div id="autos"></div></div>
+  </div>
+  <div class="card" style="margin-top:14px;border-left:4px solid var(--warn)"><h3>Decisões pendentes (o protótipo assume um valor provisório)</h3><div class="scroll"><table id="tblPend"></table></div></div>
+  <div class="card" style="margin-top:14px"><h3>Plano de rollout (F4 e F7)</h3><p class="small" style="margin:4px 0 8px">Na trilha, a tela é <b>plano de medição</b> (fase Medir), não ação sobre causa. O rollout entra no plano de ação com responsável, data e status.</p><div class="scroll"><table id="tblRoll"></table></div></div>
+  <div class="card" style="margin-top:14px"><h3>Ordem de construção sugerida</h3><div class="scroll"><table id="tblWaves"></table></div></div>
+</section>
+
+</main>
+</div>
+
+<dialog id="dlg"><div class="dlg" id="dlgBody"></div></dialog>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ---------- utilidades ---------- */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmtH=h=>(+h).toLocaleString("pt-BR",{maximumFractionDigits:1})+" h";
+const fmtR=v=>v.toLocaleString("pt-BR",{style:"currency",currency:"BRL",maximumFractionDigits:0});
+const nowIso=()=>new Date().toISOString();
+const fmtD=iso=>new Date(iso).toLocaleString("pt-BR",{day:"2-digit",month:"2-digit",hour:"2-digit",minute:"2-digit"});
+const hoursAgo=h=>new Date(Date.now()-h*3600e3).toISOString();
+function toast(m){const t=$("#toast");t.textContent=m;t.classList.add("on");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("on"),3200)}
+const store={get(k,d){try{const v=localStorage.getItem("cbs2_"+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem("cbs2_"+k,JSON.stringify(v))}catch(e){}}};
+
+/* ---------- dados de referência (fictícios) ---------- */
+const ETAPAS=["Sintonia Interna","Kickoff","Levantamento e configuração","Personalização","Simulação","Treinamento","Go-Live","Operação Assistida (pós Go-Live)","Suporte e acompanhamento"];
+const UNID=["Delivery Center","DC Goiânia","DC Sudeste","DC Centro Sul","Delivery Enterprise"];
+const FAPS=[
+ {nufap:"90011",pedido:"PED-5501",cliente:"Cliente Exemplo Alfa",base:"Novo",codmetod:3,vend:420,bonif:12,status:"Em andamento",sintonia:true,kickoff:true,gp:"GP Exemplo 1",unidade:"DC Goiânia"},
+ {nufap:"90012",pedido:"PED-5502",cliente:"Cliente Exemplo Beta",base:"Base",codmetod:3,vend:180,bonif:14,status:"Em andamento",sintonia:false,kickoff:true,gp:"GP Exemplo 2",unidade:"Delivery Center"},
+ {nufap:"90013",pedido:"PED-5503",cliente:"Cliente Exemplo Gama",base:"Novo",codmetod:4,vend:860,bonif:30,status:"Em andamento",sintonia:true,kickoff:false,gp:"GP Exemplo 3",unidade:"DC Sudeste"},
+ {nufap:"90014",pedido:"PED-5504",cliente:"Cliente Exemplo Delta",base:"Base",codmetod:15,vend:60,bonif:0,status:"Em andamento",sintonia:null,kickoff:null,gp:"GP Exemplo 1",unidade:"DC Goiânia"},
+ {nufap:"90015",pedido:"PED-5505",cliente:"Cliente Exemplo Épsilon",base:"Novo",codmetod:3,vend:300,bonif:6,status:"Concluída",sintonia:true,kickoff:true,gp:"GP Exemplo 2",unidade:"Delivery Center"}
+];
+const DEF_PARAMS={valorHora:180,minChars:100,alcN1:8,alcN2:40,limFapPct:4,slaN1:24,slaN2:48,slaN3:120,metaSer:3.36,baseSer:4.71,minSolucao:30,diasSaldo:60,travaSemVinc:0,freqBonif:30,precoVenda:200,metaGeral:7.41,hPessoa:110};
+const PARAM_META={
+ valorHora:["Custo padrão da hora (R$)","Validado com o Financeiro no tollgate. Pode variar no período: limitação registrada."],
+ minChars:["Mínimo de caracteres na justificativa","Exemplo. A causa validada foi justificativa com menos de 30 caracteres."],
+ alcN1:["Alçada 1 vai até (horas)","Exemplo, definir com o sponsor."],
+ alcN2:["Alçada 2 vai até (horas)","Exemplo. Acima disso, Comitê de Diretoria (pedido da VOC)."],
+ limFapPct:["Alerta de FAP: bonificado acumulado acima de (% das horas vendidas)","PENDENTE: 4% foi o apresentado no tollgate 27/11; a versão anterior usava 10%. Sem base estatística ainda."],
+ slaN1:["Prazo alçada 1 (horas)","Exemplo"],slaN2:["Prazo alçada 2 (horas)","Exemplo"],slaN3:["Prazo Comitê (horas)","Exemplo"],
+ metaSer:["Meta % SER (referência)","Tollgate 16/09: 1º quartil. Conferir contra a meta revisada da janela jan–ago/26."],
+ baseSer:["Baseline % SER (referência)","Tollgate 16/09, jan/25–fev/26."],
+ minSolucao:["Mínimo de caracteres no campo SOLUCAO da OS","Monitor de qualidade do apontamento."],
+ diasSaldo:["Saldo liberado sem execução há mais de (dias)","PROVISÓRIO. Monitor de saldo parado (F1)."],
+ travaSemVinc:["Sem vínculo de projeto: 0 = alerta, 1 = trava","PENDENTE. Passa a 1 quando a migração para o Rock On permitir (F5)."],
+ precoVenda:["Preço de venda da hora (R$), para receita não faturada","PENDENTE. R$ 200 é o valor que o Claiton usou no tollgate 27/11; confirmar se é preço de venda e se varia por unidade."],
+ metaGeral:["Meta % geral (Serviços + Comercial)","PENDENTE: 5,82% (Charter) ou 7,41% (1º quartil jan–ago/26)."],
+ hPessoa:["Horas por pessoa/mês (pessoas equivalentes)","Régua de 100 a 120 h sugerida pelo Manoel. 110 = ponto médio, provisório."],
+ freqBonif:["Frequência do bonificômetro (dias)","30 = mensal, 15 = quinzenal. Claiton pediu mensal ou quinzenal (F2)."]
+};
+const DEF_MOTIVOS=[
+ {m:"SER-Retrabalho de configuração",coringa:false},
+ {m:"SER-Personalização acima do estimado",coringa:false},
+ {m:"SER-Passagem de bastão (troca de GP ou consultor)",coringa:false},
+ {m:"SER-Operação Assistida estendida",coringa:false},
+ {m:"SER-Treinamento adicional não previsto",coringa:false},
+ {m:"SER-Falha de execução do consultor",coringa:false},
+ {m:"SER-Investimento Serviços",coringa:true},
+ {m:"SER-Outros",coringa:true},
+ {m:"COM-Escopo vendido incorreto ou incompleto",coringa:false},
+ {m:"COM-Promessa ao cliente fora da proposta",coringa:false},
+ {m:"COM-Investimento em pré-venda (apresentação, RFP, POC)",coringa:false},
+ {m:"COM-Fortalecimento de parcerias",coringa:true},
+ {m:"COM-Fomentação de vendas",coringa:true}
+].map(o=>({...o,o:o.m.startsWith("COM-")?"COM":"SER"}));
+const ROLE={1:"Coordenador de Serviços",2:"Gestor da Central de Projetos",3:"Comitê de Diretoria"};
+function seed(){
+ const P=DEF_PARAMS;
+ return [
+  mk("BNF-0001","90012","Kickoff","SER-Retrabalho de configuração","SER","Próprio",6,"Na apresentação do Kickoff o cliente apontou que o cadastro de centros de resultado foi parametrizado com a estrutura antiga. Refeita a configuração com o controller em 2 sessões; não cobrar porque o erro foi nosso na leitura do levantamento.","https://ata-exemplo",hoursAgo(30),"Aguardando",1),
+  mk("BNF-0002","90013","Personalização","SER-Personalização acima do estimado","SER","Terceiro",22,"Relatório de comissões estimado em 16 h, já consumidas 38 h. A regra de cálculo descrita na proposta era aberta e foi interpretada de forma diferente do que o cliente precisava; refeita a lógica após validação com o usuário-chave.","https://doc-exemplo",hoursAgo(60),"Aguardando",2,{est:16,real:38}),
+  mk("BNF-0003","90011","Operação Assistida (pós Go-Live)","SER-Investimento Serviços","SER","Próprio",4,"ajustes pós go live","",hoursAgo(10),"Aguardando",2),
+  mk("BNF-0004","90015","Treinamento","SER-Treinamento adicional não previsto","SER","Próprio",3,"Nova turma de usuários do faturamento entrou após o Go-Live por troca de equipe do cliente; treinamento repetido em uma sessão para não comprometer a adoção do módulo.","https://email-exemplo",hoursAgo(120),"Aprovada",1,null,{causa:"Troca de equipe do cliente sem aviso prévio",acao:"Incluir no Kickoff a pergunta sobre rotatividade prevista da equipe do cliente e prever treinamento de reposição na proposta"}),
+  mk("BNF-0005","90011","Sintonia Interna","COM-Promessa ao cliente fora da proposta","COM","Próprio",10,"Na Sintonia Interna Serviços identificou que a integração com o e-commerce foi prometida ao cliente, mas não consta na proposta assinada. Registrado e encaminhado ao Comercial para decisão.","https://sintonia-exemplo",hoursAgo(48),"Encaminhada ao Comercial",0)
+ ].concat(history());
+ function mk(id,nufap,etapa,motivo,origem,exec,horas,just,evid,data,status,nivel,pers,licao){
+  const f=FAPS.find(x=>x.nufap===nufap);
+  return {id,nufap,vinc:"FAP",pedido:f.pedido,cliente:f.cliente,base:f.base,codmetod:f.codmetod,unidade:f.unidade,etapa,motivo,origem,exec,horas,just,evid,data,status,nivel,pers:pers||null,licao:licao||null,solic:"GP Exemplo",custo:horas*P.valorHora,devol:0,
+   decAt:status==="Aprovada"?hoursAgo(100):null,execs:status==="Aprovada"?[{d:hoursAgo(80),h:2,os:"OS-78001"}]:[],
+   hist:[{d:data,t:"Solicitação criada"}].concat(status==="Aprovada"?[{d:hoursAgo(100),t:"Aprovada por "+ROLE[nivel]}]:status==="Encaminhada ao Comercial"?[{d:data,t:"Origem Comercial: encaminhada ao gestor Comercial, fora da alçada de Serviços"}]:[])};
+ }
+}
+/* histórico sintético para o funil e o bonificômetro (determinístico, fictício) */
+const PARCEIROS=["Parceiro Exemplo A","Parceiro Exemplo B","Parceiro Exemplo C"];
+const RETORNO={"Parceiro Exemplo A":42000,"Parceiro Exemplo B":0,"Parceiro Exemplo C":9000};
+function history(){
+ let s=20261127; const rnd=()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+ const pick=a=>a[Math.floor(rnd()*a.length)];
+ const W=["SER-Retrabalho de configuração","SER-Retrabalho de configuração","SER-Personalização acima do estimado","SER-Personalização acima do estimado","SER-Passagem de bastão (troca de GP ou consultor)","SER-Operação Assistida estendida","SER-Treinamento adicional não previsto","SER-Investimento Serviços","SER-Investimento Serviços","SER-Investimento Serviços","COM-Escopo vendido incorreto ou incompleto","COM-Escopo vendido incorreto ou incompleto","COM-Promessa ao cliente fora da proposta","COM-Fortalecimento de parcerias","COM-Fortalecimento de parcerias","COM-Fomentação de vendas"];
+ const END=new Date(2026,10,29,18).getTime(); const out=[];
+ for(let i=0;i<96;i++){
+  const mi=Math.floor(rnd()*6), day=1+Math.floor(rnd()*27);
+  const data=new Date(2026,5+mi,day,9+Math.floor(rnd()*8)).toISOString();
+  const motivo=pick(W), origem=motivo.startsWith("COM-")?"COM":"SER", cor=DEF_MOTIVOS.find(o=>o.m===motivo).coringa;
+  const horas=Math.round((1+rnd()*(rnd()<0.15?60:12))*2)/2;
+  let nivel=horas<=8?1:horas<=40?2:3; if(cor) nivel=Math.min(3,nivel+1);
+  const pa=cor?0.9:origem==="COM"?0.8:0.66, x=rnd();
+  const status=x<pa?"Aprovada":x<pa+(1-pa)*0.75?"Reprovada":"Devolvida";
+  const decAt=new Date(new Date(data).getTime()+(4+rnd()*110)*3600e3).toISOString();
+  const execs=[];
+  if(status==="Aprovada"){
+   const age=(END-new Date(decAt).getTime())/864e5; let frac=age>75?0.75+rnd()*0.45:age>30?0.3+rnd()*0.6:rnd()*0.4; if(rnd()<0.12) frac=0;
+   let rest=Math.round(horas*frac*2)/2; const parts=rest>4?2:1;
+   for(let k=0;k<parts&&rest>0;k++){const h=k===parts-1?rest:Math.round(rest/2*2)/2;rest-=h;
+    const d=Math.min(END,new Date(decAt).getTime()+(3+rnd()*Math.max(5,age-3))*864e5);execs.push({d:new Date(d).toISOString(),h,os:"OS-"+(80000+i*3+k)})}}
+  const vx=rnd(), vinc=vx<0.78?"FAP":vx<0.9?"ROCK":"NENHUM";
+  const id="BNF-H"+String(i+1).padStart(3,"0");
+  out.push({id,vinc,nufap:vinc==="FAP"?String(92000+i):vinc==="ROCK"?"Rock On RK-"+String(400+i):"sem vínculo",rock:vinc==="ROCK"?"RK-"+String(400+i):"",
+   pedido:"PED-"+(6000+i),cliente:"Cliente Exemplo "+String(i+1).padStart(2,"0"),base:rnd()<0.45?"Base":"Novo",codmetod:pick([3,4,3,15]),
+   unidade:origem==="COM"&&rnd()<0.3?"DC Goiânia":pick(UNID),etapa:pick(ETAPAS),motivo,origem,exec:rnd()<0.25?"Terceiro":"Próprio",horas,
+   just:"Registro histórico sintético para demonstrar o funil.",evid:"https://exemplo",data,status,nivel:origem==="COM"?0:nivel,pers:null,licao:null,solic:"GP Exemplo",
+   custo:horas*DEF_PARAMS.valorHora,devol:status==="Devolvida"||rnd()<0.1?1:0,decAt,execs,
+   parceria:motivo==="COM-Fortalecimento de parcerias"?{parceiro:pick(PARCEIROS),ret:"Retorno esperado registrado (exemplo)"}:null,
+   hist:[{d:data,t:"Solicitação criada"},{d:decAt,t:status+(origem==="COM"?" pelo gestor Comercial":" por "+ROLE[nivel])}]});
+ }
+ return out;
+}
+const OS_DEMO=[
+ {os:"OS-77101",nufap:"",exec:"Terceiro",horas:12,solucao:"ajuste",top:44},
+ {os:"OS-77102",nufap:"",exec:"Próprio",horas:5,solucao:"Configuração do fluxo de aprovação de compras com dois níveis conforme regra do cliente",top:44},
+ {os:"OS-77103",nufap:"90013",exec:"Terceiro",horas:8,solucao:"suporte",top:44},
+ {os:"OS-77104",nufap:"90011",exec:"Próprio",horas:3,solucao:"reunião",top:44},
+ {os:"OS-77105",nufap:"90012",exec:"Próprio",horas:6,solucao:"Reprocessamento de notas após correção da regra fiscal de ST",top:44}
+];
+
+/* ---------- estado ---------- */
+let P=Object.assign({},DEF_PARAMS,store.get("params",{}));
+let MOT=store.get("motivos",DEF_MOTIVOS).map(o=>({...o,o:o.o||(o.m.startsWith("COM-")?"COM":"SER")}));
+DEF_MOTIVOS.forEach(d=>{if(!MOT.some(o=>o.m===d.m))MOT.push({...d})});
+let REQ=store.get("req",null)||seed();
+let MAIL=store.get("mail",[]);
+let ALERTS=store.get("alerts",[]);
+let TENT=store.get("tent",[]);
+function save(){store.set("params",P);store.set("motivos",MOT);store.set("req",REQ);store.set("mail",MAIL);store.set("alerts",ALERTS);store.set("tent",TENT);badges()}
+function badges(){$("#bQueue").textContent=REQ.filter(r=>r.status==="Aguardando").length;$("#bMail").textContent=MAIL.length;$("#bAlert").textContent=ALERTS.length}
+function isCoringa(m){const x=MOT.find(o=>o.m===m);return x?x.coringa:false}
+function motOrigem(m){const x=MOT.find(o=>o.m===m);return x?x.o:(String(m).startsWith("COM-")?"COM":"SER")}
+function sendMail(to,subj,body,kind){MAIL.unshift({to,subj,body,kind:kind||"info",d:nowIso()});}
+const execH=r=>(r.execs||[]).reduce((a,e)=>a+e.h,0);
+const decidiu=r=>r.decAt||((r.hist||[]).slice(1).find(h=>/^(Aprovada|Reprovada|Devolvida)/.test(h.t))||{}).d||null;
+const quem=r=>r.origem==="COM"||!r.nivel?"Gestor Comercial":ROLE[r.nivel];
+
+/* ---------- regras (motor de decisão) ---------- */
+function evaluate(d){
+ const f=FAPS.find(x=>x.nufap===d.nufap);
+ const C=[]; let block=false, bump=0;
+ const add=(st,t,why)=>{C.push({st,t,why});if(st==="bad")block=true};
+ if(!d.nufap) add("bad","Vínculo do projeto","Escolha a FAP, o projeto no Rock On ou declare que não há vínculo.");
+ else if(d.nufap==="ROCK"){
+  if(!(d.rock||"").trim()) add("bad","ID do projeto no Rock On","Vínculo pelo Rock On exige o ID do projeto.");
+  else add("ok","Vínculo pelo Rock On","Projeto "+d.rock+". Modelo novo, ainda sem FAP: os dois modelos convivem durante a migração (F5).");
+ }
+ else if(!f){
+  if(!(d.pedidoManual||"").trim()) add("bad","Pedido informado","Sem vínculo de projeto, informe ao menos o pedido. A OS sempre tem vínculo com o pedido.");
+  if(P.travaSemVinc>=1) add("bad","Vínculo de projeto","Parâmetro de trava ligado: sem FAP e sem ID do Rock On a solicitação não segue.");
+  else {bump++; add("warn","Vínculo de projeto","Sem FAP e sem Rock On. Não trava (parâmetro em 0): o gestor recebe alerta e a alçada sobe um nível. Bloco 1 do Pareto (31% das horas).");}
+ }
+ else if(f.status!=="Em andamento") add("bad","FAP ativa","A FAP "+f.nufap+" está "+f.status.toLowerCase()+". Reabra a FAP ou vincule a correta.");
+ else add("ok","FAP vinculada e ativa","FAP "+f.nufap+" · "+f.cliente+" · CODMETOD "+f.codmetod);
+ const n=(d.just||"").trim().length;
+ if(n<P.minChars) add("bad","Justificativa com conteúdo mínimo",n+" de "+P.minChars+" caracteres. Bloco 2 do Pareto: 88% das horas com justificativa inválida tinham menos de 30 caracteres.");
+ else add("ok","Justificativa com conteúdo mínimo",n+" caracteres.");
+ if(isCoringa(d.motivo)){bump++;add("warn","Motivo específico","\""+d.motivo+"\" é coringa (Bloco 3). Não trava, mas sobe uma alçada e entra na auditoria de motivos.")}
+ else add("ok","Motivo específico",d.motivo);
+ if(/parceria/i.test(d.motivo)){
+  if(!(d.parc||"").trim()||(d.ret||"").trim().length<15) add("bad","Parceiro e retorno esperado","Bonificação de parceria precisa dizer qual parceiro ou oportunidade e o retorno esperado (F3). É o que permite cruzar investido × contrato novo ou MRR.");
+  else add("ok","Parceiro e retorno esperado",d.parc);
+ }
+ const mo=motOrigem(d.motivo);
+ if(mo!==d.origem) add("warn","Motivo coerente com a origem","Motivo de "+(mo==="COM"?"Comercial":"Serviços")+" com origem identificada em "+(d.origem==="COM"?"Comercial":"Serviços")+". Pode acontecer (o motivo diz quem arca, não a origem técnica), mas o aprovador precisa confirmar.");
+ if(d.origem==="COM"||mo==="COM") add("info","Responsabilidade Comercial","Motivo ou origem do Comercial: Serviços registra e encaminha. A decisão não é da alçada de Serviços, e o caso vai ao gestor Comercial.");
+ if(f&&(f.codmetod===15||f.codmetod===16)) add("na","Sintonia e Kickoff registrados","Não se aplica: CODMETOD 15/16 (Serviços Avulsos) não tem essas etapas.");
+ else if(f){
+  const miss=[]; if(f.sintonia===false)miss.push("Sintonia Interna"); if(f.kickoff===false)miss.push("Kickoff");
+  if(miss.length) add("warn","Sintonia e Kickoff registrados","Sem registro de "+miss.join(" e ")+" nesta FAP. Não trava, mas o aprovador vê o alerta e o GP é notificado.");
+  else add("ok","Sintonia e Kickoff registrados","Os dois pontos de detecção têm registro.");
+ }
+ if(d.etapa==="Personalização"){
+  if(!(d.est>0)||!(d.real>=0)||d.real===""||d.real==null) add("bad","Estimado x realizado da personalização","Informe as horas estimadas e realizadas (Causa 5a: sem isso não existe base histórica para estimar).");
+  else{const pct=Math.round((d.real/d.est-1)*100);add(pct>0?"warn":"ok","Estimado x realizado da personalização","Estimado "+fmtH(d.est)+", realizado "+fmtH(d.real)+(pct>0?" (+"+pct+"%)":""))}
+ }
+ if(!d.evid||!/^https?:\/\//.test(d.evid)) add("warn","Evidência anexada","Sem link de evidência. Aprovação histórica por e-mail não tem rastreio, e o aprovador vai cobrar.");
+ else add("ok","Evidência anexada","Link informado.");
+ if(f){const acum=f.bonif+(+d.horas||0);const pct=acum/f.vend*100;
+  if(pct>P.limFapPct){bump++;add("warn","Acumulado da FAP","Com esta solicitação a FAP chega a "+fmtH(acum)+" bonificadas ("+pct.toFixed(1).replace(".",",")+"% das "+fmtH(f.vend)+" vendidas), acima do limite de "+P.limFapPct+"%. Sobe uma alçada.")}
+  else add("ok","Acumulado da FAP",fmtH(acum)+" ("+pct.toFixed(1).replace(".",",")+"% das horas vendidas).")}
+ const h=+d.horas||0; let nivel=h<=P.alcN1?1:h<=P.alcN2?2:3; nivel=Math.min(3,nivel+bump);
+ return {C,block,nivel,custo:h*P.valorHora,f,origemCom:d.origem==="COM"||mo==="COM"};
+}
+
+/* ---------- formulário ---------- */
+function formData(){return{nufap:$("#fFap").value,rock:$("#fRock").value.trim(),unid:$("#fUnid").value,parc:$("#fParc").value.trim(),ret:$("#fRet").value.trim(),pedidoManual:$("#fPedido").value,etapa:$("#fEtapa").value,motivo:$("#fMotivo").value,origem:$("#fOrigem").value,exec:$("#fExec").value,horas:+$("#fHoras").value,just:$("#fJust").value,evid:$("#fEvid").value.trim(),solic:$("#fSolic").value,est:$("#fEst").value===""?null:+$("#fEst").value,real:$("#fReal").value===""?null:+$("#fReal").value}}
+function initForm(){
+ $("#fFap").innerHTML='<option value="">Selecione a FAP</option>'+FAPS.map(f=>`<option value="${f.nufap}">${f.nufap} · ${esc(f.cliente)}</option>`).join("")+'<option value="ROCK">Projeto no Rock On (ainda sem FAP)</option><option value="SEM">Sem vínculo de projeto</option>';
+ $("#fUnid").innerHTML=UNID.map(u=>`<option>${u}</option>`).join("");
+ $("#fEtapa").innerHTML=ETAPAS.map(e=>`<option>${e}</option>`).join("");
+ fillMot();
+ $$("#form input,#form select,#form textarea").forEach(el=>el.addEventListener("input",live));
+ $("#btnFill").onclick=()=>{$("#fFap").value="90012";$("#fEtapa").value="Operação Assistida (pós Go-Live)";$("#fMotivo").value="SER-Operação Assistida estendida";$("#fOrigem").value="SER";$("#fExec").value="Próprio";$("#fHoras").value=10;
+  $("#fJust").value="Após o Go-Live o fechamento fiscal do primeiro mês travou na apuração de ICMS-ST. A regra foi configurada na fase de parametrização sem o caso de substituição tributária do cliente. Duas sessões extras de acompanhamento para corrigir e reprocessar.";$("#fEvid").value="https://ata-exemplo/pos-golive";live()};
+ $("#form").addEventListener("submit",e=>{e.preventDefault();submit()});
+ live();
+}
+function fillMot(){const cur=$("#fMotivo").value;const g=(o,l)=>`<optgroup label="${l}">`+MOT.filter(x=>x.o===o).map(x=>`<option>${esc(x.m)}</option>`).join("")+"</optgroup>";
+ $("#fMotivo").innerHTML=g("SER","Responsabilidade de Serviços")+g("COM","Responsabilidade do Comercial");if(cur&&MOT.some(x=>x.m===cur))$("#fMotivo").value=cur}
+function live(){
+ const d=formData(); const f=FAPS.find(x=>x.nufap===d.nufap);
+ const semFap=d.nufap==="SEM"||d.nufap==="ROCK";
+ $("#fPedido").readOnly=!semFap; $("#fCliente").readOnly=!semFap;
+ if(!semFap){$("#fPedido").value=f?f.pedido:""; $("#fCliente").value=f?f.cliente:""}
+ $("#fBase").value=f?f.base:(semFap?"Buscar pelo cliente do pedido":"");
+ $("#rockBox").hidden=d.nufap!=="ROCK";
+ if(f){$("#fUnid").value=f.unidade;$("#fUnid").disabled=true}else $("#fUnid").disabled=false;
+ $("#parcBox").hidden=!/parceria/i.test(d.motivo);
+ $("#persBox").hidden=d.etapa!=="Personalização";
+ $("#jCount").textContent="("+d.just.trim().length+" de "+P.minChars+" caracteres no mínimo)";
+ const r=evaluate(d);
+ const icon={ok:"✓",warn:"!",bad:"✕",info:"→",na:"–"};
+ $("#checks").innerHTML=r.C.map(c=>`<div class="chk ${c.st==="info"?"warn":c.st}"><span class="ic">${icon[c.st]}</span><div><b>${esc(c.t)}</b>${esc(c.why)}</div></div>`).join("");
+ let v;
+ if(r.block) v=`<div class="verdict bad"><div class="big">Envio bloqueado</div>Corrija os itens com ✕. Esta é a trava que hoje não existe: a bonificação sai sem esses dados.<br><span class="small">Se você clicar em enviar assim mesmo, a tentativa fica registrada com as horas, para o indicador de barradas pela trava (F9, pendente).</span></div>`;
+ else if(r.origemCom) v=`<div class="verdict info"><div class="big">Será encaminhada ao Comercial</div>${fmtH(d.horas)} · custo estimado ${fmtR(r.custo)} (custo padrão de ${fmtR(P.valorHora)}/h).<br>Serviços registra a ocorrência com a etapa em que foi detectada; a decisão sai da alçada de Serviços.</div>`;
+ else v=`<div class="verdict ok"><div class="big">Vai para a alçada ${r.nivel}: ${ROLE[r.nivel]}</div>${fmtH(d.horas)} · custo estimado ${fmtR(r.custo)} (custo padrão de ${fmtR(P.valorHora)}/h).<br>Prazo de resposta: ${P["slaN"+r.nivel]} h. Após esse prazo, lembrete e escalonamento automáticos.</div>`;
+ $("#verdict").innerHTML=v;
+}
+function submit(){
+ const d=formData(), r=evaluate(d);
+ if(r.block){TENT.unshift({d:nowIso(),horas:+d.horas||0,motivo:d.motivo,origem:motOrigem(d.motivo),unidade:d.unid,travas:r.C.filter(c=>c.st==="bad").map(c=>c.t)});save();toast("Envio bloqueado. Tentativa registrada: "+fmtH(d.horas));return}
+ const id="BNF-"+String(REQ.length+1).padStart(4,"0");
+ const vinc=r.f?"FAP":d.nufap==="ROCK"?"ROCK":"NENHUM";
+ const f0=r.f||{pedido:d.pedidoManual.trim()||"—",cliente:$("#fCliente").value.trim()||"Cliente não identificado",base:"A identificar",codmetod:"—",gp:"Gestor da unidade",sintonia:null,kickoff:null};
+ if(!r.f) d.nufap=vinc==="ROCK"?"Rock On "+d.rock:"sem vínculo";
+ const req={id,...d,vinc,unidade:r.f?r.f.unidade:d.unid,parceria:/parceria/i.test(d.motivo)?{parceiro:d.parc,ret:d.ret}:null,execs:[],devol:0,decAt:null,pedido:f0.pedido,cliente:f0.cliente,base:f0.base,codmetod:f0.codmetod,data:nowIso(),custo:r.custo,nivel:r.origemCom?0:r.nivel,
+  pers:d.etapa==="Personalização"?{est:d.est,real:d.real}:null,licao:null,
+  status:r.origemCom?"Encaminhada ao Comercial":"Aguardando",flags:r.C.filter(c=>c.st==="warn").map(c=>c.t),hist:[{d:nowIso(),t:"Solicitação criada por "+d.solic}]};
+ REQ.unshift(req);
+ if(r.origemCom){req.hist.push({d:nowIso(),t:"Origem Comercial: encaminhada ao gestor Comercial"});
+  sendMail("Gestor Comercial da unidade","["+id+"] Ocorrência de origem Comercial detectada por Serviços",`Serviços registrou ${fmtH(d.horas)} na FAP ${d.nufap} (${req.cliente}), etapa ${d.etapa}.\n\nJustificativa:\n${d.just}\n\nA decisão de bonificar é do Comercial. Responda pela plataforma.`,"warn")}
+ else{sendMail(ROLE[r.nivel],"["+id+"] Bonificação aguardando sua aprovação · "+fmtH(d.horas),`FAP ${d.nufap} · ${req.cliente} (${req.base})\nEtapa: ${d.etapa}\nMotivo: ${d.motivo}\nHoras: ${fmtH(d.horas)} · custo estimado ${fmtR(r.custo)}\nPontos de atenção: ${req.flags.length?req.flags.join("; "):"nenhum"}\n\nPrazo: ${P["slaN"+r.nivel]} h. Aprovar ou reprovar pela plataforma.`,"action");
+  if(vinc==="NENHUM") sendMail("Gestor de Serviços da "+req.unidade,"["+id+"] Bonificação solicitada sem vínculo de projeto",`A solicitação ${id} (${fmtH(d.horas)}, pedido ${f0.pedido}) foi enviada sem FAP e sem ID do Rock On. A hora fica sem rastreio de projeto. Verifique o vínculo correto.`,"warn");
+  const f=f0; if(f.sintonia===false||f.kickoff===false) sendMail(f.gp,"["+id+"] FAP "+f.nufap+" sem registro de Sintonia ou Kickoff","Uma bonificação foi solicitada nesta FAP e não há registro de "+[f.sintonia===false?"Sintonia Interna":"",f.kickoff===false?"Kickoff":""].filter(Boolean).join(" e ")+". Registre a etapa para manter a rastreabilidade.","warn")}
+ save(); toast(r.origemCom?id+" registrada e encaminhada ao Comercial":id+" enviada para "+ROLE[r.nivel]);
+ $("#form").reset(); $("#fUnid").disabled=false; $("#fHoras").value=6; $("#fSolic").value="GP — Unidade Delivery (exemplo)"; live(); location.hash="aprovacoes";
+}
+
+/* ---------- fila ---------- */
+let qFilter="Aguardando";
+function statusPill(s){const m={"Aguardando":"p-warn","Aprovada":"p-ok","Reprovada":"p-bad","Devolvida":"p-mute","Encaminhada ao Comercial":"p-info"};return `<span class="pill ${m[s]||"p-mute"}">${esc(s)}</span>`}
+function slaInfo(r){if(r.status!=="Aguardando")return"";const lim=P["slaN"+r.nivel];const el=(Date.now()-new Date(r.data))/3600e3;return el>lim?`<span class="pill p-bad">vencido há ${Math.round(el-lim)} h</span>`:`<span class="pill p-mute">restam ${Math.round(lim-el)} h</span>`}
+function renderQueue(){
+ const tabs=["Aguardando","Aprovada","Reprovada","Devolvida","Encaminhada ao Comercial","Todas"];
+ $("#qTabs").innerHTML=tabs.map(t=>`<button type="button" class="${t===qFilter?"on":""}" data-t="${t}">${t} (${t==="Todas"?REQ.length:REQ.filter(r=>r.status===t).length})</button>`).join("");
+ $$("#qTabs button").forEach(b=>b.onclick=()=>{qFilter=b.dataset.t;renderQueue()});
+ const rows=REQ.filter(r=>qFilter==="Todas"||r.status===qFilter);
+ $("#tblQueue").innerHTML=`<thead><tr><th>ID</th><th>FAP · cliente</th><th>Etapa</th><th>Motivo</th><th class="num">Horas</th><th class="num">Custo est.</th><th>Alçada</th><th>Status</th><th>Prazo</th></tr></thead><tbody>`+
+ (rows.length?rows.map(r=>`<tr class="click" data-id="${r.id}" tabindex="0"><td class="mono">${r.id}</td><td>${esc(r.nufap)} · ${esc(r.cliente)}<br><span class="small">${r.base} · ${esc(r.unidade||"")}</span></td><td>${esc(r.etapa)}</td><td>${esc(r.motivo)}${isCoringa(r.motivo)?' <span class="pill p-warn">coringa</span>':""}</td><td class="num">${fmtH(r.horas)}</td><td class="num">${fmtR(r.custo)}</td><td>${r.nivel?ROLE[r.nivel]:"Comercial"}</td><td>${statusPill(r.status)}</td><td>${slaInfo(r)}</td></tr>`).join(""):`<tr><td colspan="9" class="small">Nada nesta situação.</td></tr>`)+"</tbody>";
+ $$("#tblQueue tr.click").forEach(tr=>{tr.onclick=()=>openReq(tr.dataset.id);tr.onkeydown=e=>{if(e.key==="Enter")openReq(tr.dataset.id)}});
+}
+function openReq(id){
+ const r=REQ.find(x=>x.id===id); const ev=evaluate({...r,est:r.pers?.est,real:r.pers?.real});
+ const icon={ok:"✓",warn:"!",bad:"✕",info:"→",na:"–"};
+ let act="";
+ if(r.status==="Aguardando") act=`<div class="card"><h3>Decisão · ${ROLE[r.nivel]}</h3>
+  <div class="fields" style="margin-top:10px">
+   <div class="full"><label for="dPar">Parecer</label><textarea id="dPar" style="min-height:70px" placeholder="Por que aprova, reprova ou devolve"></textarea></div>
+   <div class="full"><label for="dCausa">Lição aprendida: causa de fundo <span class="hint">(obrigatório para aprovar)</span></label><input id="dCausa" placeholder="O que no processo permitiu isso acontecer"></div>
+   <div class="full"><label for="dAcao">Lição aprendida: o que evita na próxima vez</label><input id="dAcao" placeholder="Ação preventiva para consultores e GPs"></div>
+  </div>
+  <div class="row" style="margin-top:12px"><button class="primary" type="button" id="dOk">Aprovar</button><button type="button" id="dBack">Devolver para ajuste</button><button class="danger" type="button" id="dNo">Reprovar</button><span class="small" id="dMsg"></span></div></div>`;
+ $("#dlgBody").innerHTML=`<div class="row" style="justify-content:space-between"><h2>${r.id} · ${esc(r.cliente)}</h2><button type="button" id="dClose">Fechar</button></div>
+ <div>${statusPill(r.status)} ${slaInfo(r)}</div>
+ <dl class="kv"><dt>Vínculo / pedido</dt><dd>${esc(r.nufap)} / ${esc(r.pedido)} · CODMETOD ${r.codmetod} · ${r.base}</dd><dt>Unidade executora</dt><dd>${esc(r.unidade||"—")}</dd>${r.parceria?`<dt>Parceria</dt><dd>${esc(r.parceria.parceiro)} · ${esc(r.parceria.ret)}</dd>`:""}<dt>Etapa</dt><dd>${esc(r.etapa)}</dd><dt>Motivo</dt><dd>${esc(r.motivo)}</dd><dt>Origem</dt><dd>${r.origem==="COM"?"Comercial":"Serviços"} · executante ${esc(r.exec)}</dd><dt>Horas</dt><dd>${fmtH(r.horas)} · custo estimado ${fmtR(r.custo)}</dd>${r.pers?`<dt>Personalização</dt><dd>estimado ${fmtH(r.pers.est)} · realizado ${fmtH(r.pers.real)}</dd>`:""}<dt>Evidência</dt><dd>${r.evid?esc(r.evid):'<span class="pill p-warn">não informada</span>'}</dd></dl>
+ <div><h3>Justificativa</h3><p style="margin:6px 0 0">${esc(r.just)}</p></div>
+ <div><h3>Checagens no momento do envio</h3><div class="checks" style="margin-top:8px">${ev.C.filter(c=>c.st!=="ok").map(c=>`<div class="chk ${c.st==="info"?"warn":c.st}"><span class="ic">${icon[c.st]}</span><div><b>${esc(c.t)}</b>${esc(c.why)}</div></div>`).join("")||'<span class="small">Nenhum ponto de atenção.</span>'}</div></div>
+ ${r.status==="Aprovada"?`<div class="card"><h3>Execução das horas liberadas (F1)</h3>
+  <dl class="kv" style="margin-top:8px"><dt>Liberado</dt><dd>${fmtH(r.horas)} · ${fmtR(r.horas*P.valorHora)}</dd><dt>Executado</dt><dd>${fmtH(execH(r))} (${Math.round(pct(execH(r),r.horas))}%)</dd><dt>Saldo</dt><dd>${fmtH(r.horas-execH(r))}${execH(r)>r.horas?' <span class="pill p-bad">executado acima do liberado</span>':""}</dd></dl>
+  ${(r.execs||[]).length?`<ul class="tight mono small">${r.execs.map(e=>`<li>${fmtD(e.d)} · ${e.os} · ${fmtH(e.h)}</li>`).join("")}</ul>`:'<p class="small">Nenhuma OS apontada ainda.</p>'}
+  <div class="row"><button type="button" id="dExec">Simular apontamento de 2 h</button><span class="small"><span class="pill p-warn">PENDENTE</span> No sistema real vem das OS apontadas. Falta definir o campo que liga a OS à solicitação.</span></div></div>`:""}
+ ${r.licao?`<div class="card"><h3>Lição registrada</h3><p class="small" style="margin:6px 0 0"><b>Causa:</b> ${esc(r.licao.causa)}<br><b>Prevenção:</b> ${esc(r.licao.acao)}</p></div>`:""}
+ ${act}
+ <div><h3>Histórico</h3><div class="timeline" style="margin-top:8px">${r.hist.map(h=>`<div><span class="mono small">${fmtD(h.d)}</span> · ${esc(h.t)}</div>`).join("")}</div></div>`;
+ $("#dlg").showModal(); $("#dClose").onclick=()=>$("#dlg").close();
+ if($("#dExec")) $("#dExec").onclick=()=>{r.execs=(r.execs||[]).concat({d:nowIso(),h:2,os:"OS-"+Math.floor(90000+Math.random()*9000)});r.hist.push({d:nowIso(),t:"Execução apontada: 2 h"});save();openReq(r.id);renderAll()};
+ if(r.status==="Aguardando"){
+  const done=(st,msgReq)=>{const par=$("#dPar").value.trim(),c=$("#dCausa").value.trim(),a=$("#dAcao").value.trim();
+   if(par.length<20){$("#dMsg").textContent="Escreva um parecer com pelo menos 20 caracteres.";return}
+   if(st==="Aprovada"&&(c.length<10||a.length<10)){$("#dMsg").textContent="Para aprovar, registre a causa e a ação preventiva.";return}
+   r.status=st; r.decAt=nowIso(); if(st==="Devolvida") r.devol=(r.devol||0)+1; r.hist.push({d:nowIso(),t:st+" por "+ROLE[r.nivel]+": "+par});
+   if(st==="Aprovada"){r.licao={causa:c,acao:a,etapa:r.etapa,motivo:r.motivo,id:r.id,d:nowIso()};
+    sendMail(r.solic||"Solicitante",`[${r.id}] Aprovada`,`Sua solicitação de ${fmtH(r.horas)} na FAP ${r.nufap} foi aprovada.\nParecer: ${par}`,"ok");
+    sendMail("Faturamento / Financeiro",`[${r.id}] Autorização para lançar bonificação (TOP 44)`,`Lançar ${fmtH(r.horas)} bonificadas no pedido ${r.pedido}, FAP ${r.nufap}, motivo ${r.motivo}.\nInformar o ID ${r.id} no lançamento. Sem ID aprovado, o lançamento deve ser recusado.`,"action")}
+   else sendMail(r.solic||"Solicitante",`[${r.id}] ${st}`,`Sua solicitação de ${fmtH(r.horas)} na FAP ${r.nufap} foi ${st.toLowerCase()}.\nParecer: ${par}`,st==="Reprovada"?"bad":"warn");
+   save(); $("#dlg").close(); renderAll(); toast(r.id+": "+st.toLowerCase());};
+  $("#dOk").onclick=()=>done("Aprovada"); $("#dBack").onclick=()=>done("Devolvida"); $("#dNo").onclick=()=>done("Reprovada");
+ }
+}
+$("#btnSla").onclick=()=>{let n=0;REQ.filter(r=>r.status==="Aguardando").forEach(r=>{const el=(Date.now()-new Date(r.data))/3600e3;if(el>P["slaN"+r.nivel]){n++;
+ const to=r.nivel<3?ROLE[r.nivel+1]:"Sponsor do projeto";
+ sendMail(ROLE[r.nivel]+" (cópia: "+to+")",`[${r.id}] Prazo vencido: decisão pendente`,`A solicitação ${r.id} (${fmtH(r.horas)}, FAP ${r.nufap}) está há ${Math.round(el)} h sem decisão; o prazo era ${P["slaN"+r.nivel]} h.\n${to} foi copiado como escalonamento.`,"bad");
+ r.hist.push({d:nowIso(),t:"Prazo vencido: lembrete enviado e escalonado para "+to})}});save();renderAll();toast(n?n+" solicitação(ões) com prazo vencido: lembrete e escalonamento enviados":"Nenhum prazo vencido")};
+
+/* ---------- monitores ---------- */
+function monitors(){
+ const semFap=OS_DEMO.filter(o=>!o.nufap);
+ const solCurta=OS_DEMO.filter(o=>o.solucao.trim().length<P.minSolucao);
+ const semSint=FAPS.filter(f=>f.status==="Em andamento"&&f.codmetod!==15&&f.codmetod!==16&&(f.sintonia===false||f.kickoff===false));
+ const acima=FAPS.filter(f=>f.bonif/f.vend*100>P.limFapPct);
+ const pers=REQ.filter(r=>r.pers&&r.pers.real>r.pers.est);
+ const foraFluxo=OS_DEMO.filter(o=>o.top===44&&!REQ.some(r=>r.status==="Aprovada"&&r.nufap===o.nufap));
+ const ref=Date.now();
+ const parado=REQ.filter(r=>{if(r.status!=="Aprovada"||execH(r)>=r.horas)return false;const last=Math.max(new Date(decidiu(r)||r.data).getTime(),...(r.execs||[]).map(e=>new Date(e.d).getTime()));return (ref-last)/864e5>P.diasSaldo});
+ const acimaLib=REQ.filter(r=>r.status==="Aprovada"&&execH(r)>r.horas);
+ return [
+  {k:"semfap",t:"OS bonificada sem FAP",causa:"Bloco 1 · rastreabilidade",freq:"Diário",to:"Coordenador de Serviços da unidade",items:semFap.map(o=>`${o.os} · ${fmtH(o.horas)} · executante ${o.exec}`),acao:"Vincular a FAP ou reclassificar como hora interna de terceiro."},
+  {k:"sol",t:`OS com SOLUCAO abaixo de ${P.minSolucao} caracteres`,causa:"Bloco 2 · qualidade do registro",freq:"Diário",to:"Consultor e GP da FAP",items:solCurta.map(o=>`${o.os} · "${o.solucao}"`),acao:"Completar a descrição. Depois da trava no apontamento, este monitor deve zerar."},
+  {k:"sint",t:"FAP ativa sem registro de Sintonia ou Kickoff",causa:"Pontos de detecção · cobertura 50,7% e 75,4%",freq:"Semanal",to:"GP da FAP",items:semSint.map(f=>`FAP ${f.nufap} · ${f.cliente} · falta ${[f.sintonia===false?"Sintonia":"",f.kickoff===false?"Kickoff":""].filter(Boolean).join(" e ")}`),acao:"Registrar a etapa. Não se aplica a CODMETOD 15/16."},
+  {k:"fap",t:`FAP com bonificado acima de ${P.limFapPct}% das horas vendidas`,causa:"Alerta precoce de estouro",freq:"Semanal",to:"Gestor da Central de Projetos",items:acima.map(f=>`FAP ${f.nufap} · ${f.cliente} · ${(f.bonif/f.vend*100).toFixed(1).replace(".",",")}%`),acao:"Revisar o projeto com o GP antes do próximo pedido de bonificação."},
+  {k:"pers",t:"Personalização com realizado acima do estimado",causa:"Causa 5a · estimado x realizado",freq:"A cada apontamento",to:"GP e célula de personalização",items:pers.map(r=>`${r.id} · FAP ${r.nufap} · ${fmtH(r.pers.est)} → ${fmtH(r.pers.real)}`),acao:"Alimenta a base histórica para o catálogo de complexidade (Causa 5b)."},
+  {k:"parado",t:`Saldo liberado sem execução há mais de ${P.diasSaldo} dias`,causa:"F1 · liberado × executado",freq:"Semanal",to:"GP da FAP e gestor da unidade",items:parado.map(r=>`${r.id} · ${esc(r.unidade||"")} · saldo ${fmtH(r.horas-execH(r))} de ${fmtH(r.horas)}`),acao:"Confirmar se a bonificação ainda vale. Se o cliente desistiu ou o projeto encerrou, cancelar o saldo para ele não ser consumido em outro lugar."},
+  {k:"acima",t:"Executado acima do liberado",causa:"F1 · consumo fora do aprovado",freq:"Diário",to:"Gestor da Central de Projetos",items:acimaLib.map(r=>`${r.id} · liberado ${fmtH(r.horas)} · executado ${fmtH(execH(r))}`),acao:"Nova solicitação para a diferença ou estorno do apontamento."},
+  {k:"fora",t:"Lançamento TOP 44 sem ID de aprovação",causa:"Aprovação fora do sistema",freq:"Diário",to:"Gestor da Central de Projetos e Financeiro",items:foraFluxo.map(o=>`${o.os} · FAP ${o.nufap||"sem FAP"} · ${fmtH(o.horas)}`),acao:"Indica bonificação que não passou pela plataforma. É o principal indicador de adesão."}
+ ];
+}
+function renderMon(){
+ $("#monitors").innerHTML=monitors().map(m=>`<div class="card tile ${m.items.length?"alert":"good"}"><div class="row" style="justify-content:space-between"><h3>${esc(m.t)}</h3><span class="pill ${m.items.length?"p-bad":"p-ok"}">${m.items.length} ocorrência(s)</span></div>
+ <p class="small" style="margin:4px 0 8px">${esc(m.causa)} · roda: ${m.freq} · avisa: ${esc(m.to)}</p>
+ ${m.items.length?`<ul class="tight mono">${m.items.map(i=>`<li>${esc(i)}</li>`).join("")}</ul>`:'<p class="small">Nada encontrado.</p>'}
+ <p class="small" style="margin:8px 0 0"><b>Ação esperada:</b> ${esc(m.acao)}</p></div>`).join("");
+}
+$("#btnRun").onclick=()=>{const ms=monitors();ALERTS=[];ms.forEach(m=>{if(m.items.length){ALERTS.push(m.k);sendMail(m.to,"Alerta: "+m.t+" ("+m.items.length+")",m.items.join("\n")+"\n\nAção esperada: "+m.acao,"warn")}});save();renderAll();toast(ALERTS.length+" monitor(es) com ocorrência; e-mails gerados na caixa de saída")};
+
+/* ---------- e-mails ---------- */
+function renderMail(){
+ const k={action:"p-info",ok:"p-ok",bad:"p-bad",warn:"p-warn",info:"p-mute"},lab={action:"pede ação",ok:"informativo",bad:"escalonamento",warn:"alerta",info:"informativo"};
+ $("#mails").innerHTML=MAIL.length?MAIL.map(m=>`<div class="mail card"><div class="row" style="justify-content:space-between"><b>${esc(m.subj)}</b><span class="pill ${k[m.kind]}">${lab[m.kind]}</span></div><div class="meta">Para: ${esc(m.to)} · ${fmtD(m.d)}</div><pre>${esc(m.body)}</pre></div>`).join(""):'<div class="card small">Nenhum e-mail ainda. Envie uma solicitação, decida uma da fila ou rode os monitores.</div>';
+}
+$("#btnClearMail").onclick=()=>{MAIL=[];save();renderMail()};
+
+/* ---------- lições ---------- */
+function renderLic(){
+ const q=($("#lSearch").value||"").toLowerCase();
+ const L=REQ.filter(r=>r.licao).map(r=>({...r.licao,etapa:r.etapa,motivo:r.motivo,id:r.id,horas:r.horas})).filter(l=>!q||JSON.stringify(l).toLowerCase().includes(q));
+ $("#licoes").innerHTML=L.length?L.map(l=>`<div class="card"><div class="row" style="justify-content:space-between"><h3>${esc(l.causa)}</h3><span class="mono small">${l.id} · ${fmtH(l.horas)}</span></div><p style="margin:6px 0">${esc(l.acao)}</p><div class="row"><span class="pill p-info">${esc(l.etapa)}</span><span class="pill p-mute">${esc(l.motivo)}</span></div></div>`).join(""):'<div class="card small">Nenhuma lição encontrada. Elas aparecem quando uma solicitação é aprovada.</div>';
+}
+$("#lSearch").addEventListener("input",renderLic);
+
+/* ---------- regras ---------- */
+function renderRegras(){
+ $("#params").innerHTML=Object.keys(DEF_PARAMS).map(k=>`<div><label for="p_${k}">${PARAM_META[k][0]}</label><input id="p_${k}" type="number" step="any" value="${P[k]}"><span class="hint">${PARAM_META[k][1]}</span></div>`).join("");
+ $("#tblMot").innerHTML=`<thead><tr><th>Motivo</th><th>Responsável</th><th>Coringa?</th><th></th></tr></thead><tbody>`+MOT.map((o,i)=>`<tr><td>${esc(o.m)}</td><td><span class="pill ${o.o==="COM"?"p-info":"p-ok"}">${o.o==="COM"?"Comercial":"Serviços"}</span></td><td><input type="checkbox" id="mc${i}" data-i="${i}" ${o.coringa?"checked":""} style="width:auto"></td><td><button type="button" data-del="${i}">Remover</button></td></tr>`).join("")+"</tbody>";
+ $$("#tblMot input[type=checkbox]").forEach(c=>c.onchange=()=>{MOT[c.dataset.i].coringa=c.checked;save();fillMot();live()});
+ $$("#tblMot button[data-del]").forEach(b=>b.onclick=()=>{MOT.splice(+b.dataset.del,1);save();renderRegras();fillMot();live()});
+ const M=[
+  ["Checar vínculo e status da FAP","Automático (alerta ao gestor, não trava)","Decisão: sem GMUD neste ciclo; FAP não é obrigatória na OS"],
+  ["Preencher pedido, cliente, base ou novo, CODMETOD","Automático (busca na base)","Dado já existe no Sankhya"],
+  ["Barrar justificativa curta","Automático (trava)","Regra objetiva"],
+  ["Calcular custo estimado","Automático","Horas × custo padrão parametrizado"],
+  ["Definir alçada","Automático","Faixa de horas + agravantes (coringa, FAP acima do limite)"],
+  ["Encaminhar origem Comercial","Automático (roteamento)","Serviços registra, não decide"],
+  ["Lembrete e escalonamento por prazo","Automático","Rotina agendada"],
+  ["Monitores de OS sem FAP, SOLUCAO curta, Sintonia/Kickoff, TOP 44 sem ID","Automático (rotina + e-mail)","Leitura da base"],
+  ["Sugerir motivo e checar se a justificativa descreve o que foi feito","Agente de IA (sugere, não decide)","Apoio ao solicitante e ao aprovador"],
+  ["Decidir se bonifica","Aprovação humana","Julgamento de relacionamento e risco de churn"],
+  ["Registrar lição aprendida","Aprovação humana (obrigatória)","Conhecimento só o aprovador tem"],
+  ["Acima da alçada 2","Comitê de Diretoria","Pedido do sponsor na VOC"],
+  ["Ligar execução (OS apontada) à solicitação aprovada","Automático (leitura diária)","F1. Depende do campo de ligação OS → solicitação"],
+  ["Gravar tentativa barrada pela trava","Automático","F9. Entra ou não na taxa de barradas: pendente"],
+  ["Bonificômetro para diretores","Automático (agendado)","F2. Só liga depois de o número ser chancelado com o Claiton"],
+  ["Vínculo FAP / Rock On / sem vínculo","Automático (alerta; trava por parâmetro)","F5. Trava conforme a migração avança"]
+ ];
+ $("#tblMatrix").innerHTML=`<thead><tr><th>Atividade</th><th>Tratamento</th><th>Por quê</th></tr></thead><tbody>`+M.map(r=>`<tr><td>${r[0]}</td><td><span class="pill ${r[1].startsWith("Autom")?"p-ok":r[1].startsWith("Agente")?"p-info":"p-warn"}">${r[1]}</span></td><td class="small">${r[2]}</td></tr>`).join("")+"</tbody>";
+}
+$("#btnSaveP").onclick=()=>{Object.keys(DEF_PARAMS).forEach(k=>{const v=parseFloat($("#p_"+k).value);if(!isNaN(v))P[k]=v});save();renderAll();toast("Parâmetros salvos; checagens recalculadas")};
+$("#btnAddMot").onclick=()=>{let v=$("#newMot").value.trim();if(!v)return;const o=$("#newMotO").value;if(!/^(SER|COM)-/.test(v))v=o+"-"+v;MOT.push({m:v,coringa:false,o});$("#newMot").value="";save();renderRegras();fillMot()};
+
+/* ---------- arquitetura ---------- */
+function renderArq(){
+ const map=[
+  ["Vínculo de FAP na OS (decisão: alerta, sem obrigatoriedade)","Bloco 1 (31,0% das horas)","Solicitação aceita sem FAP com alerta ao gestor e alçada +1; monitor diário de OS sem FAP","Controle só detecta. Obrigatoriedade no Sankhya fora deste ciclo (sem GMUD)"],
+  ["Qualidade da informação: mínimo de caracteres","Bloco 2 (29,1%)","Trava na justificativa + monitor de SOLUCAO curta","Trava no campo SOLUCAO da OS é no Sankhya (TI)"],
+  ["Auditoria do cadastro de motivos","Bloco 3 (9,4%)","Catálogo editável, marca de coringa, relatório de uso","Decisão da Central sobre o catálogo final"],
+  ["Repositório de lições aprendidas","Ação do tollgate","Lição obrigatória para aprovar + busca","Hábito de consulta antes do Kickoff"],
+  ["Atualizar Kickoff e registrar Sintonia","Cobertura 75,4% e 50,7%","Monitor de FAP sem registro + alerta ao GP","Onde a Sintonia passa a ser registrada (CODSERV 50101 ou nova tela)"],
+  ["Estimado x realizado em personalização","Causa 5a","Campos obrigatórios + monitor de estouro","Fabiana e Delivery decidem a regra"],
+  ["Formalizar aprovação (hoje e-mail e WhatsApp)","Aprovação sem rastreio","Fila com alçada, parecer, histórico e prazo","Financeiro só lançar TOP 44 com ID aprovado"],
+  ["Separar base x novo","Pedido do Claiton no tollgate","Campo automático em toda solicitação e no painel","SQL do base x novo ancorada na data da venda"],
+  ["F1 · Execução das horas liberadas","Claiton, tollgate 27/11","Funil liberado → executado, saldo, competência × caixa, monitores de saldo parado e de execução acima do liberado","Campo que liga a OS apontada à solicitação"],
+  ["F2 · Bonificômetro para diretores","Claiton, tollgate 27/11","Prévia por diretoria e disparo mensal ou quinzenal","Número chancelado com o Claiton (R$/h e base)"],
+  ["F3 · Retorno da parceria","Claiton, tollgate 27/11","Parceiro e retorno esperado obrigatórios no motivo de parceria; investido × retorno no painel","Fonte de contrato novo e MRR no CRM"],
+  ["F4 · Uso imediato e rollout","Claiton e Alexandre","Unidade executora em toda solicitação; plano de rollout abaixo","Escopo do Comercial na tela"],
+  ["F5 · Convivência FAP e Rock On","Claiton, tollgate 27/11","Três opções de vínculo, trava por parâmetro","Formato do ID do Rock On"],
+  ["F9 · Barradas × liberadas em horas","Claiton","Funil em horas, recortes por aprovador, motivo, unidade e origem; tentativas barradas gravadas à parte","Definição de \"barrada\""]
+ ];
+ $("#tblMap").innerHTML=`<thead><tr><th>Ação do plano</th><th>Causa / evidência</th><th>No protótipo</th><th>Depende de</th></tr></thead><tbody>`+map.map(r=>`<tr><td><b>${r[0]}</b></td><td class="small">${r[1]}</td><td>${r[2]}</td><td class="small">${r[3]}</td></tr>`).join("")+"</tbody>";
+ $("#ents").innerHTML=`<ul class="tight">
+ <li><b>SOLICITACAO_BONIF</b>: id, nufap, pedido, codparc, base_novo, codmetod, etapa, motivo, origem, tipo_executante, horas, custo_estimado, justificativa, evidencia, horas_est/horas_real, nivel, status, datas</li>
+ <li><b>HIST_SOLICITACAO</b>: id, data, usuário, ação, parecer (trilha de auditoria)</li>
+ <li><b>LICAO_APRENDIDA</b>: id_solicitacao, causa, ação preventiva, etapa, motivo</li>
+ <li><b>MOTIVO_BONIF</b>: motivo, responsável (SER ou COM), coringa, ativo</li>
+ <li><b>PARAMETRO</b>: chave, valor, vigência (custo/hora com data, porque pode variar)</li>
+ <li><b>ALCADA</b>: nível, faixa de horas, papel, usuários, prazo</li>
+ <li><b>ALERTA_LOG</b>: monitor, ocorrência, destinatário, data, resolvido</li>
+ <li><b>EXECUCAO_BONIF</b>: id_solicitacao, OS, data do apontamento, horas (F1)</li>
+ <li><b>TENTATIVA_BLOQUEADA</b>: data, solicitante, unidade, motivo, horas, travas acionadas (F9)</li>
+ <li><b>PARCERIA</b>: id_solicitacao, parceiro ou oportunidade, retorno esperado, retorno realizado (F3)</li>
+ <li><b>BONIFICOMETRO_LOG</b>: período, diretoria, valores enviados, data do disparo (F2)</li>
+ </ul><p class="small">Leitura do Sankhya: FAP, pedido, OS (NUFAP, SOLUCAO, TOP), CND_HIST_COM.BASE_NOVO, CODSERV 50101 para Sintonia, EXEC_VIR para Go-Live.</p>`;
+ $("#autos").innerHTML=`<ul class="tight">
+ <li><b>Ao criar solicitação</b>: roda as checagens, define a alçada, envia e-mail ao aprovador</li>
+ <li><b>Ao decidir</b>: grava histórico e lição, avisa o solicitante, autoriza o Financeiro com o ID</li>
+ <li><b>A cada hora</b>: verifica prazos, manda lembrete e escala para o nível acima</li>
+ <li><b>Diário</b>: OS sem FAP, SOLUCAO curta, TOP 44 sem ID aprovado</li>
+ <li><b>Semanal</b>: FAP sem Sintonia ou Kickoff, FAP acima do limite, saldo liberado parado, resumo para o sponsor</li>
+ <li><b>Mensal ou quinzenal</b>: bonificômetro por diretoria (Serviços, Comercial, Estratégia, Financeiro)</li>
+ <li><b>Agente de IA 1</b>: lê a justificativa e sugere etapa e motivo (mesma lógica da classificação tema × ação feita no Analisar)</li>
+ <li><b>Agente de IA 2</b>: antes do Kickoff, busca lições parecidas (mesmo CODMETOD, módulo, base ou novo) e manda ao GP</li>
+ </ul><p class="small">Os agentes sugerem. Nenhuma decisão de bonificar é tomada por IA.</p>`;
+ const W=[
+  ["Onda 1","Solicitação + checagens + fila de aprovação + e-mails + histórico","Tira a aprovação do e-mail. Sem isso nada mais tem rastreio."],
+  ["Onda 2","Monitores diários (OS sem FAP, SOLUCAO curta, TOP 44 sem ID)","Mede adesão e pega o que escapa do fluxo."],
+  ["Onda 3","Lições aprendidas + agente de busca antes do Kickoff","Precisa de volume de casos aprovados para ter valor."],
+  ["Onda 4","Personalização estimado x realizado + monitor","Depende da decisão de Fabiana e Delivery."],
+  ["Onda 5","Painel de controle (carta de controle do % SER)","Vira o instrumento da fase Controlar."],
+  ["Onda 1b","Unidade executora + vínculo FAP/Rock On + tentativas barradas","Entra junto com a Onda 1: sem isso o funil e o rollout por unidade não têm dado."],
+  ["Onda 2b","Execução (F1) + funil em horas (F9)","Precisa da ligação OS → solicitação."],
+  ["Onda 6","Bonificômetro (F2) e parceria (F3)","Depende do número chancelado e da fonte de MRR."]
+ ];
+ $("#tblWaves").innerHTML=`<thead><tr><th>Onda</th><th>Entrega</th><th>Por que nessa ordem</th></tr></thead><tbody>`+W.map(r=>`<tr><td class="mono">${r[0]}</td><td>${r[1]}</td><td class="small">${r[2]}</td></tr>`).join("")+"</tbody>";
+ const PD=[
+  ["Ligação da execução","Pelo pedido bonificado (TOP 44) ou pelas OS da FAP com o motivo?","Execução simulada por apontamento","Sem isso o F1 não sai do papel"],
+  ["Competência × caixa","Competência = mês da aprovação; caixa = mês da execução ou da receita perdida?","Mês da decisão × mês do apontamento","Confirmar com o Claiton"],
+  ["\"Barrada\"","Só reprovação formal, ou também a tentativa bloqueada pela trava?","Reprovação na taxa; tentativa gravada à parte","Muda a tabela TENTATIVA_BLOQUEADA"],
+  ["Comercial na tela","Comercial abre a solicitação pela tela (F4) ou fica fora (decisão anterior: só Serviços)?","Serviços registra e encaminha ao Comercial","Muda papéis, formulário e bonificômetro"],
+  ["Alerta por FAP","4% (tollgate 27/11) ou 10% (versão anterior)?","4%, provisório","Sem base estatística ainda"],
+  ["Número de referência","R$ 486 mil apurado × R$ 2,6 mi (R$ 200/h) × R$ 3 mi × R$ 3,9 mi (Charter)","R$ 180/h validado","Bloqueia o disparo do bonificômetro"],
+  ["Retorno da parceria","De onde vem contrato novo e MRR do parceiro?","Valores fictícios","Fonte no CRM"]
+ ];
+ $("#tblPend").innerHTML=`<thead><tr><th>Decisão</th><th>Pergunta</th><th>No protótipo</th><th>Impacto</th></tr></thead><tbody>`+PD.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td class="small">${r[2]}</td><td class="small">${r[3]}</td></tr>`).join("")+"</tbody>";
+ const RO=[
+  ["Preparação","Documento de uso + vídeo curto (pedido do Claiton)","Time do projeto","A definir","Não iniciado"],
+  ["Piloto","Delivery e DC Goiânia: toda bonificação nova entra pela tela","Claiton + gestores das unidades","A definir","Não iniciado"],
+  ["Comunicação","Aviso aos GPs e ao Financeiro: TOP 44 só com ID aprovado","Claiton","A definir","Não iniciado"],
+  ["Adesão","Monitor \"TOP 44 sem ID\" por unidade, semanal","Time do projeto","A definir","Não iniciado"],
+  ["Expansão","Demais unidades; Comercial conforme decisão de escopo","Claiton","A definir","Pendente decisão"],
+  ["Ações nas causas","Brainstorm com gestores e Claiton sobre os maiores gaps do funil (Pareto)","Time + Claiton","A definir","Não iniciado"]
+ ];
+ $("#tblRoll").innerHTML=`<thead><tr><th>Etapa</th><th>O quê</th><th>Responsável</th><th>Data</th><th>Status</th></tr></thead><tbody>`+RO.map(r=>`<tr><td><b>${r[0]}</b></td><td>${r[1]}</td><td class="small">${r[2]}</td><td class="small">${r[3]}</td><td><span class="pill p-mute">${r[4]}</span></td></tr>`).join("")+"</tbody>";
+}
+
+/* ---------- painel ---------- */
+function bars(el,obj,flag){const e=Object.entries(obj).sort((a,b)=>b[1]-a[1]);const mx=Math.max(1,...e.map(x=>x[1]));
+ $(el).innerHTML=e.length?e.map(([k,v])=>`<div class="bar"><span title="${esc(k)}" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(k.replace(/^SER-/,""))}</span><div class="t"><i style="width:${v/mx*100}%;${flag&&flag(k)?"background:var(--warn)":""}"></i></div><span class="num">${fmtH(v)}</span></div>`).join(""):'<span class="small">Sem dados.</span>'}
+function renderPainel(){
+ const ag=REQ.filter(r=>r.status==="Aguardando");
+ const venc=ag.filter(r=>(Date.now()-new Date(r.data))/3600e3>P["slaN"+r.nivel]);
+ const ap=REQ.filter(r=>r.status==="Aprovada");
+ const hAp=ap.reduce((s,r)=>s+r.horas,0);
+ const cor=REQ.filter(r=>isCoringa(r.motivo)).length;
+ $("#tiles").innerHTML=`
+ <div class="card tile warn"><div class="n">${ag.length}</div><div class="l">aguardando decisão · ${fmtH(ag.reduce((s,r)=>s+r.horas,0))}</div></div>
+ <div class="card tile ${venc.length?"alert":"good"}"><div class="n">${venc.length}</div><div class="l">com prazo vencido</div></div>
+ <div class="card tile good"><div class="n">${fmtH(hAp)}</div><div class="l">aprovadas · custo est. ${fmtR(hAp*P.valorHora)}</div></div>
+ <div class="card tile ${cor?"warn":"good"}"><div class="n">${REQ.length?Math.round(cor/REQ.length*100):0}%</div><div class="l">das solicitações com motivo coringa</div></div>`;
+ const byE={},byM={};REQ.forEach(r=>{byE[r.etapa]=(byE[r.etapa]||0)+r.horas;byM[r.motivo]=(byM[r.motivo]||0)+r.horas});
+ bars("#barEtapa",byE);bars("#barMotivo",byM,isCoringa);
+ $("#tblRecent").innerHTML=`<thead><tr><th>ID</th><th>Cliente</th><th>Etapa</th><th class="num">Horas</th><th>Status</th></tr></thead><tbody>`+REQ.slice(0,6).map(r=>`<tr class="click" data-id="${r.id}" tabindex="0"><td class="mono">${r.id}</td><td>${esc(r.cliente)}</td><td>${esc(r.etapa)}</td><td class="num">${fmtH(r.horas)}</td><td>${statusPill(r.status)}</td></tr>`).join("")+"</tbody>";
+ $$("#tblRecent tr.click").forEach(tr=>tr.onclick=()=>openReq(tr.dataset.id));
+}
+
+/* ---------- análises (base sintética, determinística) ---------- */
+const MESES=["jan/26","fev/26","mar/26","abr/26","mai/26","jun/26","jul/26","ago/26","set/26","out/26"];
+const AN=(function(){
+ let s=20261123; const rnd=()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+ const pick=a=>a[Math.floor(rnd()*a.length)];
+ const faps=[];
+ for(let i=0;i<160;i++){const imp=rnd()<0.68;const p647=i<6;
+  faps.push({id:String(91000+i),imp,codmetod:imp?pick([3,4]):pick([15,16]),base:p647?"Base":(rnd()<0.45?"Base":"Novo"),p647,
+   pers:imp&&rnd()<0.33,sintonia:imp?rnd()<0.52:null,kickoff:imp?rnd()<0.76:null,vend:Math.round(80+rnd()*820)})}
+ const R=[];
+ const etapasImp=["Suporte e acompanhamento","Operação Assistida (pós Go-Live)","Levantamento e configuração","Kickoff","Treinamento","Go-Live","Sintonia Interna","Simulação"];
+ faps.forEach(f=>{
+  let p=0.10+(f.pers?0.22:0)+(f.imp&&!f.sintonia?0.08:0)+(f.imp&&!f.kickoff?0.06:0)+(f.p647?0.6:0);
+  if(rnd()>p) return;
+  const n=f.p647?14:1+Math.floor(rnd()*5);
+  for(let k=0;k<n;k++){
+   const et=f.imp?(f.pers&&rnd()<0.45?"Personalização":pick(etapasImp)):pick(["Suporte e acompanhamento","Levantamento e configuração","Treinamento"]);
+   R.push({m:Math.floor(rnd()*10),h:Math.round((1+rnd()*(f.pers?18:10))*2)/2,fap:f.id,imp:f.imp,base:f.base,p647:f.p647,
+    exec:rnd()<0.2?"Terceiro":"Próprio",sol:rnd()<0.28?Math.floor(rnd()*29):30+Math.floor(rnd()*300),cor:rnd()<0.13,orig:rnd()<0.7?"SER":"COM",etapa:et})}
+ });
+ const out=faps.find(f=>f.id==="91050"); // FAP fora da curva
+ for(let k=0;k<12;k++) R.push({m:k%10,h:22+Math.round(rnd()*10),fap:out.id,imp:out.imp,base:out.base,p647:false,exec:"Próprio",sol:60,cor:true,orig:"COM",etapa:"Suporte e acompanhamento"});
+ for(let i=0;i<120;i++){const ter=rnd()<0.6;const p647=rnd()<0.25;
+  R.push({m:Math.floor(rnd()*10),h:Math.round((ter?6+rnd()*22:1+rnd()*8)*2)/2,fap:null,imp:rnd()<0.75,base:p647?"Base":(rnd()<0.5?"Base":"Novo"),p647,exec:ter?"Terceiro":"Próprio",
+   sol:rnd()<0.5?Math.floor(rnd()*29):40,cor:rnd()<0.35,orig:rnd()<0.72?"SER":"COM",etapa:pick(["Suporte e acompanhamento","Operação Assistida (pós Go-Live)","Levantamento e configuração"])})}
+ // horas faturáveis por mês × base × grupo metodologia × 647 (denominador)
+ const fat={};
+ for(let m=0;m<10;m++) for(const b of ["Base","Novo"]) for(const g of ["IMP","AVU"]) for(const x of [true,false]){
+  const num=R.filter(r=>r.m===m&&r.base===b&&(r.imp?"IMP":"AVU")===g&&r.p647===x).reduce((a,r)=>a+r.h,0);
+  const share=x?0.04:1; fat[[m,b,g,x]]=Math.round(num>0?num/(0.05+rnd()*0.035):900*share*(0.8+rnd()*0.4));
+ }
+ return {faps,R,fat};
+})();
+/* enriquecimento para a Visão do processo: unidade, cliente, executante, motivo (não altera as horas da análise) */
+const CONS=Array.from({length:14},(_,i)=>({n:"Consultor "+String(i+1).padStart(2,"0"),u:UNID[i%UNID.length]}));
+const PREST=["Prestadora Alfa","Prestadora Beta","Prestadora Gama","Prestadora Delta"];
+const UW=[0.30,0.20,0.20,0.16,0.14];
+(function(){
+ let s=771127; const rnd=()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+ const pick=a=>a[Math.floor(rnd()*a.length)];
+ const pickW=()=>{let x=rnd(),a=0;for(let i=0;i<UNID.length;i++){a+=UW[i];if(x<a)return UNID[i]}return UNID[0]};
+ AN.faps.forEach((f,i)=>{f.unid=pickW();f.cli=f.p647?"Sankhya matriz (parceiro 647)":"Cliente "+String(i+1).padStart(3,"0")});
+ const serM=DEF_MOTIVOS.filter(o=>o.o==="SER"&&!o.coringa).map(o=>o.m), comM=DEF_MOTIVOS.filter(o=>o.o==="COM"&&!o.coringa).map(o=>o.m);
+ AN.R.forEach(r=>{
+  const f=r.fap?AN.faps.find(x=>x.id===r.fap):null;
+  r.unid=f?f.unid:pickW(); r.cli=f?f.cli:(r.p647?"Sankhya matriz (parceiro 647)":"Cliente "+String(1+Math.floor(rnd()*160)).padStart(3,"0"));
+  if(r.exec==="Terceiro"){r.exn=pick(PREST);r.exu="Terceiro"}else{const c=rnd()<0.75?(CONS.filter(c=>c.u===r.unid)[0]&&pick(CONS.filter(c=>c.u===r.unid))):pick(CONS);r.exn=c.n;r.exu=c.u}
+  r.mot=r.orig==="SER"?(r.cor?"SER-Investimento Serviços":pick(serM)):(r.cor?pick(["COM-Fortalecimento de parcerias","COM-Fomentação de vendas"]):pick(comM));
+ });
+})();
+const charts={};
+function tok(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim()}
+function pct(n,d){return d?(n/d*100):0}
+const fP=v=>v.toFixed(2).replace(".",",")+"%";
+function renderAnalytics(){
+ $("#aMinSol").textContent=P.minSolucao;
+ const o=$("#aOrig").value,b=$("#aBase").value,mt=$("#aMet").value,inc=$("#a647").value==="in";
+ const grpOk=g=>mt==="ALL"||mt===g, bOk=x=>b==="ALL"||b===x;
+ const scope=AN.R.filter(r=>bOk(r.base)&&grpOk(r.imp?"IMP":"AVU")&&(inc||!r.p647));
+ const sel=scope.filter(r=>o==="ALL"||r.orig===o);
+ const den=(m,bb)=>{let t=0;for(const x of ["Base","Novo"]) if(bOk(x)&&(!bb||bb===x)) for(const g of ["IMP","AVU"]) if(grpOk(g)) for(const y of [true,false]) if(inc||!y) t+=AN.fat[[m,x,g,y]]||0;return t};
+ const serie=MESES.map((_,m)=>pct(sel.filter(r=>r.m===m).reduce((a,r)=>a+r.h,0),den(m)));
+ const H=sel.reduce((a,r)=>a+r.h,0), D=MESES.reduce((a,_,m)=>a+den(m),0), taxa=pct(H,D);
+ const semFap=sel.filter(r=>!r.fap).reduce((a,r)=>a+r.h,0);
+ const meta=o==="SER"?P.metaSer:null;
+ $("#aTiles").innerHTML=`
+  <div class="card tile ${meta==null?"":taxa>meta?"alert":"good"}"><div class="n">${fP(taxa)}</div><div class="l">horas bonificadas ÷ faturáveis no período${meta!=null?` · meta ${fP(meta)}`:" · sem meta para este recorte"}</div></div>
+  <div class="card tile"><div class="n">${fmtH(H)}</div><div class="l">bonificadas em ${MESES[0]}–${MESES[9]}</div></div>
+  <div class="card tile"><div class="n">${fmtR(H*P.valorHora)}</div><div class="l">custo estimado a ${fmtR(P.valorHora)}/h (custo padrão)</div></div>
+  <div class="card tile ${pct(semFap,H)>20?"warn":"good"}"><div class="n">${Math.round(pct(semFap,H))}%</div><div class="l">das horas sem FAP vinculada</div></div>`;
+ // carta I-AM
+ const mean=serie.reduce((a,v)=>a+v,0)/serie.length; const mr=serie.slice(1).map((v,i)=>Math.abs(v-serie[i])); const mrb=mr.reduce((a,v)=>a+v,0)/mr.length;
+ const lsc=mean+2.66*mrb, lic=Math.max(0,mean-2.66*mrb);
+ const fora=serie.filter(v=>v>lsc||v<lic).length;
+ $("#aCartaNote").textContent=`média ${fP(mean)} · LSC ${fP(lsc)} · LIC ${fP(lic)} · ${fora} ponto(s) fora dos limites`;
+ const ink=tok("--ink"),mut=tok("--muted"),line=tok("--line"),acc=tok("--accent"),bad=tok("--bad"),warn=tok("--warn"),info=tok("--info");
+ Chart.defaults.color=mut; Chart.defaults.font.family=tok("--body")||"sans-serif"; Chart.defaults.borderColor=line;
+ const flat=v=>MESES.map(()=>v);
+ const ds=[{label:"% mensal",data:serie,borderColor:acc,backgroundColor:serie.map(v=>v>lsc||v<lic?bad:acc),pointRadius:5,pointHoverRadius:7,tension:0,borderWidth:2},
+  {label:"Média",data:flat(mean),borderColor:mut,borderWidth:1,pointRadius:0},
+  {label:"LSC",data:flat(lsc),borderColor:bad,borderDash:[6,4],borderWidth:1,pointRadius:0},
+  {label:"LIC",data:flat(lic),borderColor:bad,borderDash:[6,4],borderWidth:1,pointRadius:0}];
+ if(meta!=null){ds.push({label:"Meta",data:flat(P.metaSer),borderColor:info,borderDash:[2,3],borderWidth:2,pointRadius:0});ds.push({label:"Linha de base",data:flat(P.baseSer),borderColor:warn,borderDash:[2,3],borderWidth:2,pointRadius:0})}
+ charts.carta&&charts.carta.destroy();
+ charts.carta=new Chart($("#cCarta"),{type:"line",data:{labels:MESES,datasets:ds},options:{maintainAspectRatio:false,animation:false,interaction:{mode:"index",intersect:false},
+  scales:{y:{beginAtZero:true,ticks:{callback:v=>v.toFixed(1).replace(".",",")+"%"},grid:{color:line}},x:{grid:{display:false}}},
+  plugins:{legend:{labels:{boxWidth:14,usePointStyle:true}},tooltip:{callbacks:{label:c=>c.dataset.label+": "+fP(c.parsed.y)}}}}});
+ // pareto
+ const bloco=r=>!r.fap?"Sem FAP":r.sol<P.minSolucao?"SOLUCAO curta":r.cor?"Motivo coringa":"Registro completo";
+ const BL=["Sem FAP","SOLUCAO curta","Motivo coringa","Registro completo"];
+ const hb=BL.map(k=>sel.filter(r=>bloco(r)===k).reduce((a,r)=>a+r.h,0));
+ let acum=0; const cum=hb.map(v=>(acum+=v,pct(acum,H)));
+ charts.par&&charts.par.destroy();
+ charts.par=new Chart($("#cPareto"),{data:{labels:BL,datasets:[
+  {type:"bar",label:"Horas",data:hb,backgroundColor:[bad,warn,info,acc],yAxisID:"y",borderRadius:3},
+  {type:"line",label:"% acumulado",data:cum,borderColor:ink,backgroundColor:ink,yAxisID:"y2",pointRadius:4,borderWidth:2}]},
+  options:{maintainAspectRatio:false,animation:false,scales:{y:{beginAtZero:true,grid:{color:line},title:{display:true,text:"horas"}},y2:{position:"right",min:0,max:100,grid:{display:false},ticks:{callback:v=>v+"%"}},x:{grid:{display:false}}},
+  plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.type==="line"?"acumulado: "+c.parsed.y.toFixed(1).replace(".",",")+"%":fmtH(c.parsed.y)+" ("+pct(c.parsed.y,H).toFixed(1).replace(".",",")+"%)"}}}}});
+ // etapa
+ const byE={}; sel.forEach(r=>byE[r.etapa]=(byE[r.etapa]||0)+r.h); bars("#aEtapa",byE);
+ // executante
+ const tr=(rows,lab)=>{const h=rows.reduce((a,r)=>a+r.h,0),n=rows.length;return ["Terceiro","Próprio"].map(e=>{const x=rows.filter(r=>r.exec===e);return `<tr><td>${lab}</td><td>${e}</td><td class="num">${Math.round(pct(x.reduce((a,r)=>a+r.h,0),h))}%</td><td class="num">${Math.round(pct(x.length,n))}%</td></tr>`}).join("")};
+ $("#aExec").innerHTML=`<thead><tr><th>Recorte</th><th>Executante</th><th class="num">% horas</th><th class="num">% lanç.</th></tr></thead><tbody>${tr(sel,"Total")}${tr(sel.filter(r=>!r.fap),"Sem FAP")}</tbody>`;
+ // base x novo
+ $("#aBaseT").innerHTML=`<thead><tr><th>Grupo</th><th class="num">Horas</th><th class="num">% bonif.</th></tr></thead><tbody>`+["Base","Novo"].filter(bOk).map(x=>{const h=sel.filter(r=>r.base===x).reduce((a,r)=>a+r.h,0);const d=MESES.reduce((a,_,m)=>a+den(m,x),0);return `<tr><td>${x}</td><td class="num">${fmtH(h)}</td><td class="num">${fP(pct(h,d))}</td></tr>`}).join("")+"</tbody>";
+ // origem horas x projetos (usa escopo sem filtro de origem)
+ const hT=scope.reduce((a,r)=>a+r.h,0); const fT=new Set(scope.map(r=>r.fap||"sem")).size;
+ $("#aOrigT").innerHTML=`<thead><tr><th>Origem</th><th class="num">% horas</th><th class="num">% FAPs</th></tr></thead><tbody>`+["SER","COM"].map(x=>{const rr=scope.filter(r=>r.orig===x);const fs=new Set(rr.filter(r=>r.fap).map(r=>r.fap)).size;const fall=new Set(scope.filter(r=>r.fap).map(r=>r.fap)).size;return `<tr><td>${x==="SER"?"Serviços":"Comercial"}</td><td class="num">${Math.round(pct(rr.reduce((a,r)=>a+r.h,0),hT))}%</td><td class="num">${Math.round(pct(fs,fall))}%</td></tr>`}).join("")+`</tbody>`;
+ // personalização (só implantação)
+ const fapsI=AN.faps.filter(f=>f.imp&&bOk(f.base)&&(inc||!f.p647)); const bon=new Set(sel.filter(r=>r.fap).map(r=>r.fap));
+ const occ=grp=>{const t=fapsI.filter(grp);return {n:t.length,p:pct(t.filter(f=>bon.has(f.id)).length,t.length)}};
+ const pc=occ(f=>f.pers),ps=occ(f=>!f.pers); const rr=ps.p?pc.p/ps.p:0;
+ $("#aPers").innerHTML=mt==="AVU"?'<p class="small">Não se aplica a Serviços Avulsos.</p>':`<div class="bars"><div class="bar"><span>Com personalização</span><div class="t"><i style="width:${pc.p}%;background:var(--warn)"></i></div><span class="num">${Math.round(pc.p)}%</span></div><div class="bar"><span>Sem personalização</span><div class="t"><i style="width:${ps.p}%"></i></div><span class="num">${Math.round(ps.p)}%</span></div></div><p class="small" style="margin:10px 0 0">${pc.n} e ${ps.n} FAPs. Com personalização, a chance de bonificar é ${rr.toFixed(1).replace(".",",")}× maior. O teste de significância (qui-quadrado) roda fora do painel, no Minitab.</p>`;
+ // cobertura
+ if(mt==="AVU") $("#aCob").innerHTML='<tbody><tr><td class="small">Avulsos não têm Sintonia nem Kickoff.</td></tr></tbody>';
+ else $("#aCob").innerHTML=`<thead><tr><th>Etapa</th><th class="num">Cobertura</th><th class="num">Bonif. com reg.</th><th class="num">sem reg.</th></tr></thead><tbody>`+[["Sintonia","sintonia"],["Kickoff","kickoff"]].map(([l,k])=>{const c=fapsI.filter(f=>f[k]),s=fapsI.filter(f=>!f[k]);return `<tr><td>${l}</td><td class="num">${Math.round(pct(c.length,fapsI.length))}%</td><td class="num">${Math.round(pct(c.filter(f=>bon.has(f.id)).length,c.length))}%</td><td class="num">${Math.round(pct(s.filter(f=>bon.has(f.id)).length,s.length))}%</td></tr>`}).join("")+"</tbody>";
+ // concentração
+ const byF={}; sel.filter(r=>r.fap).forEach(r=>byF[r.fap]=(byF[r.fap]||0)+r.h);
+ const vals=Object.values(byF).sort((a,b)=>a-b); const q=p=>{if(!vals.length)return 0;const i=(vals.length-1)*p,l=Math.floor(i);return vals[l]+(vals[Math.min(l+1,vals.length-1)]-vals[l])*(i-l)};
+ const lim=q(.75)+3*(q(.75)-q(.25));
+ const top=Object.entries(byF).sort((a,b)=>b[1]-a[1]).slice(0,6);
+ $("#aTop").innerHTML=`<thead><tr><th>FAP</th><th class="num">Horas</th><th class="num">% total</th><th></th></tr></thead><tbody>`+top.map(([f,h])=>{const ff=AN.faps.find(x=>x.id===f);return `<tr><td class="mono">${f}${ff.p647?' <span class="pill p-info">647</span>':""}</td><td class="num">${fmtH(h)}</td><td class="num">${pct(h,H).toFixed(1).replace(".",",")}%</td><td>${h>lim?'<span class="pill p-bad">fora da curva</span>':""}</td></tr>`}).join("")+`</tbody>`;
+ // referências reais do projeto
+ const REF=[
+  ["Linha de base geral / Serviços","6,92% / 4,71%","jan/25–fev/26","Tollgate 16/09 (Charter)"],
+  ["Meta geral / Serviços (1º quartil)","5,82% / 3,36%","jan/25–fev/26","Tollgate 16/09"],
+  ["Linha de base / meta revisadas","8,12% / 7,41%","jan/26–ago/26","Decisão posterior ao tollgate: PENDENTE definir qual vale"],
+  ["Pareto: sem FAP · justificativa inválida · motivo coringa","31,02% · 29,13% · 9,44% das horas","jan/25–fev/26","Pareto de regra exclusiva (aba Critérios)"],
+  ["Terceiros no bloco sem FAP","54% das horas · 14% dos lançamentos","jan/25–fev/26","Pareto, abertura do Bloco 1"],
+  ["Ocorrência de bonificação com × sem personalização","24,2% × 8,4% (p<0,001)","jan/25–fev/26","Validação de causas"],
+  ["Cobertura Kickoff / Sintonia (sem CODMETOD 15/16)","75,4% / 50,7%","jan/25–fev/26","Validação de causas"],
+  ["Origem Comercial: horas × projetos","27,4% × 63,8%","jan/25–fev/26","Conciliação com o Claiton"],
+  ["FAP 25517 (fora da curva)","≈1.776 h · ≈9,43% das horas","jan/25–fev/26","Análise de concentração"],
+  ["Efeito de retirar o parceiro 647","−1,78 p.p. no Y (reclassificação, não redução)","jan/26–ago/26","Ponto para o sponsor"],
+  ["Custo das horas bonificadas em pessoas equivalentes","16 a 17 pessoas/mês","janela do painel","Painel apresentado no tollgate 27/11 (h/mês ÷ 100–120 h)"],
+  ["Valor citado pelo Claiton × apurado","R$ 2,6 mi (a R$ 200/h) × R$ 486 mil (Comercial)","não informada × jan/25–fev/26","PENDENTE reconciliar antes do bonificômetro"]
+ ];
+ $("#aRef").innerHTML=`<thead><tr><th>Análise</th><th>Valor</th><th>Janela</th><th>Origem</th></tr></thead><tbody>`+REF.map(r=>`<tr><td>${r[0]}</td><td class="mono">${r[1]}</td><td class="small">${r[2]}</td><td class="small">${r[3]}</td></tr>`).join("")+"</tbody>";
+}
+["#aOrig","#aBase","#aMet","#a647"].forEach(s=>$(s).addEventListener("change",renderAnalytics));
+$$("#pTabs button").forEach(b=>b.onclick=()=>{$$("#pTabs button").forEach(x=>x.classList.toggle("on",x===b));["visao","indic","funil","bonif","fluxo"].forEach(k=>$("#p"+k.charAt(0).toUpperCase()+k.slice(1)).hidden=b.dataset.p!==k);if(b.dataset.p==="indic")renderAnalytics();if(b.dataset.p==="funil")renderFunil();if(b.dataset.p==="visao")renderVisao();if(b.dataset.p==="bonif")renderBonif()});
+try{matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>renderAnalytics())}catch(e){}
+
+/* ---------- visão do processo (para o sponsor) ---------- */
+function renderVisao(){
+ fillSel("#vUnid",[["ALL","Todas"]].concat(UNID.map(u=>[u,u])),true);
+ const per=+$("#vPer").value, o=$("#vOrig").value, un=$("#vUnid").value, mt=$("#vMet").value;
+ const m0=MESES.length-per, ms=MESES.map((_,i)=>i).filter(i=>i>=m0);
+ const base=AN.R.filter(r=>(mt==="ALL"||r.imp)&&(un==="ALL"||r.unid===un));
+ const sel=base.filter(r=>(o==="ALL"||r.orig===o));
+ const inP=r=>r.m>=m0;
+ const Ftot=m=>{let t=0;for(const x of ["Base","Novo"]) for(const g of (mt==="ALL"?["IMP","AVU"]:["IMP"])) for(const y of [true,false]) t+=AN.fat[[m,x,g,y]]||0;return t};
+ const fatU=(m,u)=>Ftot(m)*(u==="ALL"?1:UW[UNID.indexOf(u)]);
+ const S=a=>a.reduce((x,r)=>x+r.h,0);
+ const P_=sel.filter(inP), H=S(P_), D=ms.reduce((a,m)=>a+fatU(m,un),0), tx=pct(H,D);
+ const meta=o==="SER"?P.metaSer:o==="ALL"?P.metaGeral:null;
+ // comparação com período anterior de mesmo tamanho
+ const prev=sel.filter(r=>r.m>=m0-per&&r.m<m0), Hp=S(prev), Dp=MESES.map((_,i)=>i).filter(i=>i>=m0-per&&i<m0).reduce((a,m)=>a+fatU(m,un),0);
+ const dl=(a,b,unit)=>b?`<span class="pill ${a>b?"p-bad":"p-ok"}">${a>b?"▲":"▼"} ${unit==="pp"?Math.abs(a-b).toFixed(2).replace(".",",")+" p.p.":Math.abs(Math.round(pct(a-b,b)))+"%"}</span> vs período anterior`:"sem período anterior";
+ const pes=H/per/P.hPessoa;
+ $("#vTiles").innerHTML=`
+  <div class="card tile ${meta!=null&&tx>meta?"alert":"good"}"><div class="n">${fP(tx)}</div><div class="l">taxa: horas bonificadas ÷ faturáveis${meta!=null?` · meta ${fP(meta)}`:" · sem meta para Comercial isolado"}<br>${dl(tx,pct(Hp,Dp),"pp")}</div></div>
+  <div class="card tile"><div class="n">${fmtH(H)}</div><div class="l">volume bonificado · ${P_.length} lançamentos<br>${dl(H,Hp)}</div></div>
+  <div class="card tile warn"><div class="n">${fmtR(H*P.precoVenda)}</div><div class="l">receita não faturada (a ${fmtR(P.precoVenda)}/h, pendente)<br>custo das horas: ${fmtR(H*P.valorHora)} (a ${fmtR(P.valorHora)}/h)</div></div>
+  <div class="card tile"><div class="n">${pes.toFixed(1).replace(".",",")}</div><div class="l">pessoas equivalentes por mês (${P.hPessoa} h/pessoa)<br>${Math.round(pct(S(P_.filter(r=>r.exec==="Terceiro")),H))}% das horas com terceiros</div></div>`;
+ // tendência
+ const hS=MESES.map((_,m)=>S(sel.filter(r=>r.m===m&&r.orig==="SER"))), hC=MESES.map((_,m)=>S(sel.filter(r=>r.m===m&&r.orig==="COM")));
+ const txM=MESES.map((_,m)=>pct(S(sel.filter(r=>r.m===m)),fatU(m,un)));
+ $("#vTrendNote").textContent=`pico: ${MESES[txM.indexOf(Math.max(...txM))]} (${fP(Math.max(...txM))})`;
+ if(window.Chart){const acc=tok("--accent"),info=tok("--info"),ink=tok("--ink"),bad=tok("--bad"),line=tok("--line");
+  charts.vis&&charts.vis.destroy();
+  const ds=[{type:"bar",label:"Serviços (h)",data:o==="COM"?MESES.map(()=>0):hS,backgroundColor:acc,stack:"h",yAxisID:"y",borderRadius:2},
+   {type:"bar",label:"Comercial (h)",data:o==="SER"?MESES.map(()=>0):hC,backgroundColor:info,stack:"h",yAxisID:"y",borderRadius:2},
+   {type:"line",label:"Taxa %",data:txM,borderColor:ink,backgroundColor:ink,yAxisID:"y2",pointRadius:3,borderWidth:2}];
+  if(meta!=null) ds.push({type:"line",label:"Meta",data:MESES.map(()=>meta),borderColor:bad,borderDash:[5,4],borderWidth:1.5,pointRadius:0,yAxisID:"y2"});
+  charts.vis=new Chart($("#cVisao"),{data:{labels:MESES,datasets:ds},options:{maintainAspectRatio:false,animation:false,interaction:{mode:"index",intersect:false},
+   scales:{y:{stacked:true,beginAtZero:true,grid:{color:line},title:{display:true,text:"horas"}},y2:{position:"right",beginAtZero:true,grid:{display:false},ticks:{callback:v=>v.toFixed(1).replace(".",",")+"%"}},x:{stacked:true,grid:{display:false}}},
+   plugins:{legend:{labels:{boxWidth:14,usePointStyle:true}},tooltip:{callbacks:{label:c=>c.dataset.yAxisID==="y2"?c.dataset.label+": "+fP(c.parsed.y):c.dataset.label+": "+fmtH(c.parsed.y)}}}}})}
+ // unidades
+ const allU=AN.R.filter(r=>(mt==="ALL"||r.imp)&&(o==="ALL"||r.orig===o));
+ const last3=r=>r.m>=MESES.length-3, prev3=r=>r.m>=MESES.length-6&&r.m<MESES.length-3;
+ const UR=UNID.map(u=>{const a=allU.filter(r=>r.unid===u),ap=a.filter(inP),h=S(ap),d=ms.reduce((x,m)=>x+fatU(m,u),0);
+  const dup=S(ap.filter(r=>r.exec==="Próprio"&&r.exu!==u)), t3=S(a.filter(last3)),p3=S(a.filter(prev3));return {u,h,n:ap.length,tx:pct(h,d),dup,t3,p3}}).sort((a,b)=>b.h-a.h);
+ const HT=UR.reduce((a,x)=>a+x.h,0);
+ $("#vUnidT").innerHTML=`<thead><tr><th>Unidade</th><th class="num">Horas</th><th class="num">% do total</th><th class="num">Taxa</th><th class="num">Receita não faturada</th><th class="num">Custo</th><th class="num">Pessoas eq./mês</th><th class="num">Dupla perda</th><th class="num">Tendência</th></tr></thead><tbody>`+
+  UR.map(x=>`<tr${un!=="ALL"&&x.u===un?' style="background:var(--accent-soft)"':""}><td><b>${x.u}</b></td><td class="num">${fmtH(x.h)}</td><td class="num">${Math.round(pct(x.h,HT))}%</td><td class="num">${fP(x.tx)}${meta!=null&&x.tx>meta?' <span class="pill p-bad">acima</span>':""}</td><td class="num">${fmtR(x.h*P.precoVenda)}</td><td class="num">${fmtR(x.h*P.valorHora)}</td><td class="num">${(x.h/per/P.hPessoa).toFixed(1).replace(".",",")}</td><td class="num">${fmtH(x.dup)}</td><td class="num">${x.p3?`<span class="pill ${x.t3>x.p3?"p-bad":"p-ok"}">${x.t3>x.p3?"▲":"▼"} ${Math.abs(Math.round(pct(x.t3-x.p3,x.p3)))}%</span>`:"—"}</td></tr>`).join("")+
+  `<tr><td><b>Total</b></td><td class="num"><b>${fmtH(HT)}</b></td><td class="num">100%</td><td class="num">${fP(pct(HT,ms.reduce((x,m)=>x+fatU(m,"ALL"),0)))}</td><td class="num"><b>${fmtR(HT*P.precoVenda)}</b></td><td class="num">${fmtR(HT*P.valorHora)}</td><td class="num">${(HT/per/P.hPessoa).toFixed(1).replace(".",",")}</td><td class="num">${fmtH(UR.reduce((a,x)=>a+x.dup,0))}</td><td></td></tr></tbody>`;
+ // clientes
+ const C={};P_.forEach(r=>{const k=r.cli;C[k]=C[k]||{h:0,f:new Set(),b:r.base,ser:0};C[k].h+=r.h;if(r.fap)C[k].f.add(r.fap);if(r.orig==="SER")C[k].ser+=r.h});
+ let ac=0; const CT=Object.entries(C).sort((a,b)=>b[1].h-a[1].h).slice(0,10);
+ $("#vCliT").innerHTML=`<thead><tr><th>Parceiro</th><th>Base/novo</th><th class="num">Horas</th><th class="num">Receita não fat.</th><th class="num">FAPs</th><th class="num">% Serviços</th><th class="num">Acumulado</th></tr></thead><tbody>`+
+  CT.map(([k,v])=>{ac+=v.h;return `<tr><td>${esc(k)}</td><td class="small">${v.b}</td><td class="num">${fmtH(v.h)}</td><td class="num">${fmtR(v.h*P.precoVenda)}</td><td class="num">${v.f.size}</td><td class="num">${Math.round(pct(v.ser,v.h))}%</td><td class="num">${Math.round(pct(ac,H))}%</td></tr>`}).join("")+"</tbody>";
+ // executantes
+ const E={};P_.forEach(r=>{const k=r.exn;E[k]=E[k]||{h:0,t:r.exec,u:r.exu,c:new Set(),out:0};E[k].h+=r.h;E[k].c.add(r.cli);if(r.exec==="Próprio"&&r.exu!==r.unid)E[k].out+=r.h});
+ $("#vExeT").innerHTML=`<thead><tr><th>Executante</th><th>Tipo</th><th>Unidade</th><th class="num">Horas</th><th class="num">Custo</th><th class="num">Clientes</th><th class="num">Fora da própria unidade</th></tr></thead><tbody>`+
+  Object.entries(E).sort((a,b)=>b[1].h-a[1].h).slice(0,10).map(([k,v])=>`<tr><td>${esc(k)}</td><td><span class="pill ${v.t==="Terceiro"?"p-warn":"p-mute"}">${v.t}</span></td><td class="small">${v.t==="Terceiro"?"—":esc(v.u)}</td><td class="num">${fmtH(v.h)}</td><td class="num">${fmtR(v.h*P.valorHora)}</td><td class="num">${v.c.size}</td><td class="num">${v.t==="Terceiro"?"—":fmtH(v.out)}</td></tr>`).join("")+"</tbody>";
+ // quebras
+ const all=base.filter(inP);
+ bars("#vOrigB",{"Serviços":S(all.filter(r=>r.orig==="SER")),"Comercial":S(all.filter(r=>r.orig==="COM"))});
+ bars("#vExeB",{"Próprio":S(P_.filter(r=>r.exec==="Próprio")),"Terceiro":S(P_.filter(r=>r.exec==="Terceiro"))});
+ const M={};P_.forEach(r=>M[r.mot]=(M[r.mot]||0)+r.h); bars("#vMotB",M,isCoringa);
+}
+["#vPer","#vOrig","#vUnid","#vMet"].forEach(sel=>$(sel).addEventListener("change",renderVisao));
+
+/* ---------- funil e execução (F1, F3, F9) ---------- */
+const mesKey=iso=>{const d=new Date(iso);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")};
+const mesLab=k=>{const [y,m]=k.split("-");return ["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"][+m-1]+"/"+y.slice(2)};
+function mesesDados(){const S=new Set();REQ.forEach(r=>{S.add(mesKey(r.data));const d=decidiu(r);if(d)S.add(mesKey(d));(r.execs||[]).forEach(e=>S.add(mesKey(e.d)))});return [...S].sort()}
+let fuDim="aprov";
+function fillSel(sel,opts,keep){const cur=$(sel).value;$(sel).innerHTML=opts.map(([v,l])=>`<option value="${v}">${l}</option>`).join("");if(keep&&opts.some(o=>o[0]===cur))$(sel).value=cur}
+function scopeReq(orig,unid){return REQ.filter(r=>(orig==="ALL"||r.origem===orig)&&(unid==="ALL"||r.unidade===unid))}
+function funil(rows,mes){
+ const inM=r=>!mes||mes==="ALL"||mesKey(decidiu(r)||r.data)===mes;
+ const R=rows.filter(inM);
+ const sum=a=>a.reduce((x,r)=>x+r.horas,0);
+ const lib=R.filter(r=>r.status==="Aprovada"), bar=R.filter(r=>r.status==="Reprovada");
+ const pend=R.filter(r=>["Aguardando","Encaminhada ao Comercial","Devolvida"].includes(r.status));
+ const ex=lib.reduce((a,r)=>a+execH(r),0);
+ return {R,n:R.length,hSol:sum(R),lib,bar,pend,hLib:sum(lib),hBar:sum(bar),hPend:sum(pend),hEx:ex,devol:R.filter(r=>r.devol>0).length};
+}
+function renderFunil(){
+ const ms=mesesDados();
+ fillSel("#fuMes",[["ALL","Todos os meses"]].concat(ms.map(m=>[m,mesLab(m)])),true);
+ fillSel("#fuUnid",[["ALL","Todas"]].concat(UNID.map(u=>[u,u])),true);
+ const orig=$("#fuOrig").value, unid=$("#fuUnid").value, mes=$("#fuMes").value;
+ const rows=scopeReq(orig,unid); const F=funil(rows,mes);
+ const dec=F.hLib+F.hBar, tb=pct(F.hBar,dec), nb=pct(F.bar.length,F.bar.length+F.lib.length);
+ const step=(lab,h,n,base,cls,note)=>`<div class="bar" style="grid-template-columns:190px 1fr 210px"><span><b>${lab}</b></span><div class="t" style="height:18px"><i style="width:${base?Math.min(100,h/base*100):0}%;background:var(${cls})"></i></div><span class="num">${fmtH(h)} · ${n} sol.${note?" · "+note:""}</span></div>`;
+ $("#fuFunil").innerHTML=`<div class="bars">
+  ${step("Solicitado",F.hSol,F.n,F.hSol,"--info")}
+  ${step("Em decisão / devolvido",F.hPend,F.pend.length,F.hSol,"--muted")}
+  ${step("Barrado",F.hBar,F.bar.length,F.hSol,"--bad",fP(tb)+" das decididas")}
+  ${step("Liberado",F.hLib,F.lib.length,F.hSol,"--warn",fP(pct(F.hLib,dec))+" das decididas")}
+  ${step("Executado",F.hEx,F.lib.filter(r=>execH(r)>0).length,F.hSol,"--accent",fP(pct(F.hEx,F.hLib))+" do liberado")}
+ </div>`;
+ $("#fuTiles").innerHTML=`
+  <div class="card tile ${tb<10?"alert":"good"}"><div class="n">${fP(tb)}</div><div class="l">das horas decididas foram barradas · por contagem: ${fP(nb)}</div></div>
+  <div class="card tile warn"><div class="n">${fmtR(F.hLib*P.valorHora)}</div><div class="l">liberado · ${fmtH(F.hLib)} a ${fmtR(P.valorHora)}/h</div></div>
+  <div class="card tile"><div class="n">${fmtR(F.hEx*P.valorHora)}</div><div class="l">executado (perda efetiva) · ${fmtH(F.hEx)}</div></div>
+  <div class="card tile ${F.hLib-F.hEx>0?"warn":"good"}"><div class="n">${fmtH(Math.max(0,F.hLib-F.hEx))}</div><div class="l">saldo liberado ainda não executado · ${F.devol} solicitação(ões) com devolução</div></div>`;
+ // competência x caixa
+ const libM=ms.map(m=>rows.filter(r=>r.status==="Aprovada"&&decidiu(r)&&mesKey(decidiu(r))===m).reduce((a,r)=>a+r.horas,0));
+ const exM=ms.map(m=>rows.reduce((a,r)=>a+(r.execs||[]).filter(e=>mesKey(e.d)===m).reduce((x,e)=>x+e.h,0),0));
+ let acL=0,acE=0; const sal=ms.map((_,i)=>(acL+=libM[i],acE+=exM[i],acL-acE));
+ $("#fuChartNote").textContent=`saldo acumulado no fim do período: ${fmtH(sal[sal.length-1]||0)}`;
+ if(window.Chart){const acc=tok("--accent"),warn=tok("--warn"),ink=tok("--ink"),line=tok("--line");
+  charts.fun&&charts.fun.destroy();
+  charts.fun=new Chart($("#cFunil"),{data:{labels:ms.map(mesLab),datasets:[
+   {type:"bar",label:"Liberado (competência)",data:libM,backgroundColor:warn,borderRadius:3},
+   {type:"bar",label:"Executado (caixa)",data:exM,backgroundColor:acc,borderRadius:3},
+   {type:"line",label:"Saldo acumulado",data:sal,borderColor:ink,backgroundColor:ink,pointRadius:3,borderWidth:2}]},
+   options:{maintainAspectRatio:false,animation:false,interaction:{mode:"index",intersect:false},scales:{y:{beginAtZero:true,grid:{color:line},title:{display:true,text:"horas"}},x:{grid:{display:false}}},
+   plugins:{legend:{labels:{boxWidth:14,usePointStyle:true}},tooltip:{callbacks:{label:c=>c.dataset.label+": "+fmtH(c.parsed.y)}}}}})}
+ // recortes
+ const key={aprov:quem,motivo:r=>r.motivo,unid:r=>r.unidade||"—",origem:r=>r.origem==="COM"?"Comercial":"Serviços"}[fuDim];
+ const G={}; F.R.forEach(r=>{const k=key(r);(G[k]=G[k]||[]).push(r)});
+ const lines=Object.entries(G).map(([k,a])=>{const f=funil(a);return {k,f,d:f.hLib+f.hBar}}).sort((a,b)=>b.f.hSol-a.f.hSol);
+ $("#fuTbl").innerHTML=`<thead><tr><th>${{aprov:"Aprovador",motivo:"Motivo",unid:"Unidade",origem:"Origem"}[fuDim]}</th><th class="num">Solicitado</th><th class="num">Barrado</th><th class="num">Liberado</th><th class="num">% barrado (h)</th><th class="num">% barrado (qtd)</th><th class="num">Executado / liberado</th><th class="num">Tempo médio até decidir</th></tr></thead><tbody>`+
+  lines.map(({k,f,d})=>{const dd=f.lib.concat(f.bar).filter(r=>decidiu(r));const tm=dd.length?dd.reduce((a,r)=>a+(new Date(decidiu(r))-new Date(r.data))/3600e3,0)/dd.length:null;const pb=pct(f.hBar,d);
+   return `<tr><td>${esc(k)}${fuDim==="motivo"&&isCoringa(k)?' <span class="pill p-warn">coringa</span>':""}</td><td class="num">${fmtH(f.hSol)}</td><td class="num">${fmtH(f.hBar)}</td><td class="num">${fmtH(f.hLib)}</td><td class="num">${d?fP(pb):"—"}${d&&pb<5?' <span class="pill p-bad">quase tudo passa</span>':""}</td><td class="num">${f.bar.length+f.lib.length?fP(pct(f.bar.length,f.bar.length+f.lib.length)):"—"}</td><td class="num">${f.hLib?Math.round(pct(f.hEx,f.hLib))+"%":"—"}</td><td class="num">${tm==null?"—":Math.round(tm)+" h"}</td></tr>`}).join("")+"</tbody>";
+ // tentativas
+ const T=TENT.filter(t=>(orig==="ALL"||t.origem===orig)&&(unid==="ALL"||t.unidade===unid));
+ const byT={};T.forEach(t=>t.travas.forEach(x=>byT[x]=(byT[x]||0)+t.horas));
+ $("#fuTent").innerHTML=T.length?`<p style="margin:0 0 8px"><b>${T.length}</b> tentativa(s) · <b>${fmtH(T.reduce((a,t)=>a+t.horas,0))}</b> que não viraram solicitação.</p><div class="bars" id="fuTentBars"></div>`:'<p class="small">Nenhuma ainda. Tente enviar uma solicitação com justificativa curta na tela "Nova solicitação".</p>';
+ if(T.length) bars("#fuTentBars",byT);
+ // parceria
+ const PZ={};REQ.filter(r=>r.parceria&&r.status==="Aprovada").forEach(r=>{const k=r.parceria.parceiro||"Não informado";PZ[k]=PZ[k]||{h:0,ex:0,n:0};PZ[k].h+=r.horas;PZ[k].ex+=execH(r);PZ[k].n++});
+ $("#fuParc").innerHTML=`<thead><tr><th>Parceiro</th><th class="num">Liberado</th><th class="num">Investido (exec.)</th><th class="num">Retorno registrado</th><th class="num">Retorno ÷ investido</th></tr></thead><tbody>`+
+  (Object.keys(PZ).length?Object.entries(PZ).sort((a,b)=>b[1].h-a[1].h).map(([k,v])=>{const inv=v.ex*P.valorHora,ret=RETORNO[k]??0;return `<tr><td>${esc(k)}</td><td class="num">${fmtH(v.h)}</td><td class="num">${fmtR(inv)}</td><td class="num">${fmtR(ret)}</td><td class="num">${inv?(ret/inv).toFixed(1).replace(".",",")+"×":"—"}${inv&&ret===0?' <span class="pill p-bad">sem retorno</span>':""}</td></tr>`}).join(""):'<tr><td colspan="5" class="small">Sem parcerias liberadas.</td></tr>')+"</tbody>";
+}
+$$("#fuDim button").forEach(b=>b.onclick=()=>{fuDim=b.dataset.d;$$("#fuDim button").forEach(x=>x.classList.toggle("on",x===b));renderFunil()});
+["#fuMes","#fuOrig","#fuUnid"].forEach(sel=>$(sel).addEventListener("change",renderFunil));
+
+/* ---------- bonificômetro (F2) ---------- */
+const DIRET=[["Diretor de Serviços","SER"],["Diretor Comercial","COM"],["Diretor de Estratégia","ALL"],["Diretor Financeiro","ALL"]];
+function bonifData(mes,orig){
+ const rows=scopeReq(orig,"ALL"); const F=funil(rows,mes);
+ const exMes=rows.reduce((a,r)=>a+(r.execs||[]).filter(e=>mesKey(e.d)===mes).reduce((x,e)=>x+e.h,0),0);
+ const ano=mes.slice(0,4); const libAno=rows.filter(r=>r.status==="Aprovada"&&decidiu(r)&&mesKey(decidiu(r)).slice(0,4)===ano&&mesKey(decidiu(r))<=mes).reduce((a,r)=>a+r.horas,0);
+ const saldo=rows.filter(r=>r.status==="Aprovada"&&decidiu(r)&&mesKey(decidiu(r))<=mes).reduce((a,r)=>a+Math.max(0,r.horas-(r.execs||[]).filter(e=>mesKey(e.d)<=mes).reduce((x,e)=>x+e.h,0)),0);
+ const U={};F.lib.forEach(r=>U[r.unidade]=(U[r.unidade]||0)+r.horas);
+ const top=Object.entries(U).sort((a,b)=>b[1]-a[1]).slice(0,5);
+ const cor=F.lib.filter(r=>isCoringa(r.motivo)).reduce((a,r)=>a+r.horas,0);
+ const parc=F.lib.filter(r=>r.parceria).reduce((a,r)=>a+r.horas,0);
+ return {F,exMes,libAno,saldo,top,cor,parc,tb:pct(F.hBar,F.hBar+F.hLib)};
+}
+function bonifTexto(dir,orig,mes){const b=bonifData(mes,orig),v=P.valorHora;
+ return `Bonificômetro · ${mesLab(mes)} · ${orig==="SER"?"origem Serviços":orig==="COM"?"origem Comercial":"Serviços + Comercial"}
+
+Liberado no mês: ${fmtH(b.F.hLib)} · ${fmtR(b.F.hLib*v)} · equivale a ${(b.F.hLib/110).toFixed(1).replace(".",",")} pessoa(s) no mês (110 h/pessoa, provisório; régua de 100 a 120 h)
+Executado no mês (horas consumidas sem faturar): ${fmtH(b.exMes)} · ${fmtR(b.exMes*v)}
+Acumulado no ano (liberado até este mês): ${fmtH(b.libAno)} · ${fmtR(b.libAno*v)}
+Saldo liberado ainda não executado: ${fmtH(b.saldo)} · ${fmtR(b.saldo*v)}
+Barradas no mês: ${fP(b.tb)} das horas decididas
+Com motivo coringa: ${fP(pct(b.cor,b.F.hLib))} do liberado${orig!=="SER"?`
+Parceria: ${fmtR(b.parc*v)} liberados no mês`:""}
+
+Maiores unidades no mês (liberado):
+${b.top.length?b.top.map(([u,h],i)=>`${i+1}. ${u}: ${fmtH(h)} · ${fmtR(h*v)}`).join("\n"):"nenhuma"}
+
+Custo padrão de ${fmtR(v)}/h. Detalhe na Central de Bonificação.`}
+function renderBonif(){
+ const ms=mesesDados(); const had=$("#bnMes").dataset.init; fillSel("#bnMes",ms.map(m=>[m,mesLab(m)]),!!had); if(!had&&ms.length){$("#bnMes").value=ms[ms.length-1];$("#bnMes").dataset.init="1"}
+ $("#bnFreq").textContent=P.freqBonif; const mes=$("#bnMes").value; if(!mes)return;
+ $("#bnCards").innerHTML=DIRET.map(([d,o])=>`<div class="mail card"><div class="row" style="justify-content:space-between"><b>${d}</b><span class="pill p-info">prévia</span></div><pre>${esc(bonifTexto(d,o,mes))}</pre></div>`).join("");
+}
+$("#bnMes").addEventListener("change",renderBonif);
+$("#btnBonif").onclick=()=>{const mes=$("#bnMes").value;DIRET.forEach(([d,o])=>sendMail(d,"Bonificômetro "+mesLab(mes)+" · quanto deixamos de faturar",bonifTexto(d,o,mes),"bad"));save();renderAll();toast("Bonificômetro gerado para 4 diretorias na caixa de saída (simulação)")};
+
+/* ---------- roteamento ---------- */
+const VIEWS=["painel","nova","aprovacoes","monitor","emails","licoes","regras","arquitetura"];
+function route(){const v=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):"painel";VIEWS.forEach(x=>$("#v-"+x).hidden=x!==v);$$("#nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===v));renderAll();window.scrollTo(0,0)}
+function renderAll(){renderPainel();if(window.Chart&&!$("#v-painel").hidden&&!$("#pIndic").hidden)renderAnalytics();if(window.Chart&&!$("#v-painel").hidden&&!$("#pVisao").hidden)renderVisao();if(!$("#v-painel").hidden&&!$("#pFunil").hidden)renderFunil();if(!$("#v-painel").hidden&&!$("#pBonif").hidden)renderBonif();renderQueue();renderMon();renderMail();renderLic();renderRegras();renderArq();badges();if($("#fFap"))live()}
+$("#reset").onclick=()=>{P={...DEF_PARAMS};MOT=JSON.parse(JSON.stringify(DEF_MOTIVOS));REQ=seed();MAIL=[];ALERTS=[];TENT=[];save();fillMot();renderAll();toast("Dados de exemplo restaurados")};
+window.addEventListener("hashchange",route);
+initForm(); route();
+</script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SER - Horas de Serviços (demo)</title>
+<script src="../vendor/chart.umd.min.js"></script>
+<style>
+:root{--azul:#2e3c50;--verde:#66cc66;--cinza:#F2F0EF;--cinzaE:#808285;--roxo:#79397D;--marrom:#8C7368;--lilas:#7E79B8;--magenta:#B13F4D;--verde2:#7BBA3B}
+*{box-sizing:border-box}body{margin:0;font-family:Inter,"Segoe UI",Roboto,Arial,sans-serif;background:#f6f6f5;color:#1f2933;font-size:14px}
+.top{background:#fff;border-bottom:3px solid var(--verde);padding:12px 24px;display:flex;gap:16px;align-items:center;flex-wrap:wrap}
+.top h1{margin:0;font-size:18px;color:var(--azul)}.top small{color:var(--cinzaE)}.demo{margin-left:auto;background:#fff4e0;border:1px solid #f2d7a6;color:#7a4a00;font-size:12px;padding:5px 10px;border-radius:6px}
+main{padding:18px 24px;max-width:1400px;margin:0 auto}
+.bar{display:flex;flex-wrap:wrap;gap:12px;align-items:end}label{font-size:12px;font-weight:600;color:var(--cinzaE);display:block;margin-bottom:4px}
+select{padding:8px;border:1px solid #d9d6d3;border-radius:8px;font:inherit;min-width:160px;background:#fff}
+.seg{display:flex;background:var(--cinza);border-radius:10px;padding:4px;gap:4px}.seg button{border:0;background:none;padding:7px 12px;border-radius:8px;font:inherit;font-weight:600;color:var(--cinzaE);cursor:pointer}.seg button.on{background:#fff;color:var(--azul);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:14px 0}
+.kpi{background:#fff;border:1px solid #e6e4e2;border-radius:12px;padding:12px 14px}.kpi span{font-size:12px;color:var(--cinzaE);font-weight:600;display:flex;gap:6px;align-items:center}.kpi span:before{content:"";width:10px;height:10px;border-radius:3px;background:var(--c)}.kpi b{display:block;font-size:22px;color:var(--azul);margin-top:4px}.kpi i{font-style:normal;font-size:12px;color:var(--cinzaE)}
+.grid{display:grid;grid-template-columns:2fr 1fr;gap:14px}@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.card{background:#fff;border:1px solid #e6e4e2;border-radius:12px;padding:16px}h3{margin:0 0 4px;font-size:15px;color:var(--azul)}.hint{font-size:12px;color:var(--cinzaE);margin:0 0 10px}
+table{width:100%;border-collapse:collapse;font-size:13px}th{background:var(--cinza);color:var(--azul);text-align:left;padding:8px}td{padding:7px 8px;border-top:1px solid #eee}.num{text-align:right;font-variant-numeric:tabular-nums}
+.stack{display:flex;height:10px;border-radius:5px;overflow:hidden;background:#eee;min-width:120px}.stack i{display:block;height:100%}
+tr.exp td{background:#fafaf9;font-size:12px}tr.row{cursor:pointer}tr.row:hover td{background:#f4faf4}
+.lvl{font-size:11px;background:var(--cinza);color:var(--azul);padding:2px 8px;border-radius:20px;font-weight:700}
+</style>
+</head>
+<body>
+<div class="top"><div><h1>SER - Horas de Serviços · Equipe da unidade</h1><small>Nível 1 reconstruído em HTML5, com detalhe por consultor (nível 2)</small></div><span class="demo">Versão demo · dados fictícios</span></div>
+<main>
+ <div class="bar">
+  <div><label>Mês</label><select id="mes"></select></div>
+  <div><label>Unidade</label><select id="uni"></select></div>
+  <div><label>Visão</label><div class="seg" id="vis"><button class="on" data-v="unidade">Equipe da unidade</button><button data-v="todos">+ Cruzadas e terceiros</button></div></div>
+ </div>
+ <div class="kpis" id="kpis"></div>
+ <div class="grid">
+  <div class="card"><h3>Distribuição das horas por dia útil</h3><p class="hint">Horas apontadas por categoria no mês</p><canvas id="c1" height="130"></canvas></div>
+  <div class="card"><h3>Composição das horas</h3><p class="hint">Bonificadas separadas por origem</p><canvas id="c2" height="210"></canvas></div>
+ </div>
+ <div class="card" style="margin-top:14px"><h3>Consultores <span class="lvl">Nível 2</span></h3><p class="hint">Clique numa linha para abrir os projetos (nível 3)</p>
+  <table id="t"><thead><tr><th>Consultor</th><th>Origem</th><th class="num">Faturáveis</th><th class="num">Bonif. serviços</th><th class="num">Bonif. comercial</th><th class="num">Bonif. sem prod.</th><th class="num">Internas</th><th class="num">Total</th><th>Mix</th></tr></thead><tbody></tbody></table></div>
+</main>
+<script>
+let s=73;const r=()=>(s=(s*16807)%2147483647)/2147483647;
+const CAT=[['fat','Faturáveis','#66cc66'],['bser','Bonif. serviços','#8C7368'],['bcom','Bonif. comercial','#7E79B8'],['bsp','Bonif. sem produto','#79397D'],['int','Internas','#808285']];
+const UN=['Filial Norte','Filial Sul','Filial Centro','Delivery Center'];const MES=['2026-09','2026-10','2026-11'];const ML={'2026-09':'set/2026','2026-10':'out/2026','2026-11':'nov/2026'};
+const PN=['Ana','Bruno','Carla','Diego','Elisa','Fábio','Gabi','Hugo','Íris','João','Karen','Lucas','Marina','Nicolas'];const SN=['Lima','Reis','Dias','Moura','Nunes','Costa','Alves'];
+const PROJ=['Implantação Cliente Alfa','Implantação Cliente Beta','Sintonia Cliente Gama','Avulso Cliente Delta','Treinamento interno','Projeto Cliente Épsilon'];
+const D=[];UN.forEach((u,ui)=>{for(let k=0;k<11;k++){const nome=PN[(k+ui*3)%14]+' '+SN[(k+ui)%7];const org=k<8?'Equipe da unidade':k<10?'Cruzada (outra unidade)':'Terceiro';
+ MES.forEach(m=>{const tot=120+r()*60;const f=.55+r()*.25,b1=r()*.08,b2=r()*.05,b3=r()*.04;const o={u,nome,org,m,fat:tot*f,bser:tot*b1,bcom:tot*b2,bsp:tot*b3};o.int=Math.max(0,tot-o.fat-o.bser-o.bcom-o.bsp);
+  o.proj=PROJ.slice(0,2+Math.floor(r()*3)).map(p=>({p,h:tot*(.15+r()*.3)}));o.dias=Array.from({length:21},()=>CAT.map(()=>r()));D.push(o)})}});
+const $=i=>document.getElementById(i);MES.forEach(m=>$('mes').add(new Option(ML[m],m)));$('mes').value='2026-11';UN.forEach(u=>$('uni').add(new Option(u,u)));
+let vis='unidade',open=null,c1,c2;const hh=v=>{const h=Math.floor(v),mm=Math.round((v-h)*60)%60;return h+':'+String(mm).padStart(2,'0')};
+function render(){const rs=D.filter(x=>x.m===$('mes').value&&x.u===$('uni').value&&(vis==='todos'||x.org==='Equipe da unidade'));
+ const t={};CAT.forEach(([k])=>t[k]=rs.reduce((a,x)=>a+x[k],0));const tot=Object.values(t).reduce((a,b)=>a+b,0);const bon=t.bser+t.bcom+t.bsp;
+ $('kpis').innerHTML=[['Total apontado',hh(tot),rs.length+' consultores','#2e3c50']].concat(CAT.map(([k,n,c])=>[n,hh(t[k]),(t[k]/tot*100).toFixed(1).replace('.',',')+'% do total',c])).concat([['Taxa de bonificação',(bon/(t.fat+bon)*100).toFixed(1).replace('.',',')+'%','bonificadas ÷ (faturáveis + bonificadas)','#B13F4D']]).map(([a,b,c,col])=>`<div class="kpi" style="--c:${col}"><span>${a}</span><b>${b}</b><i>${c}</i></div>`).join('');
+ const dias=Array.from({length:21},(_,i)=>i);c1&&c1.destroy();c1=new Chart($('c1'),{type:'bar',data:{labels:dias.map(d=>'D'+(d+1)),datasets:CAT.map(([k,n,c],ci)=>({label:n,backgroundColor:c,data:dias.map(d=>rs.reduce((a,x)=>a+x[k]/21*(.6+x.dias[d][ci]*.8),0))}))},options:{plugins:{legend:{position:'bottom'}},scales:{x:{stacked:true},y:{stacked:true,ticks:{callback:v=>v+'h'}}}}});
+ c2&&c2.destroy();c2=new Chart($('c2'),{type:'doughnut',data:{labels:CAT.map(c=>c[1]),datasets:[{data:CAT.map(([k])=>t[k]),backgroundColor:CAT.map(c=>c[2])}]},options:{cutout:'62%',plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:c=>c.label+': '+hh(c.parsed)}}}}});
+ $('t').querySelector('tbody').innerHTML=rs.map((x,i)=>{const T=CAT.reduce((a,[k])=>a+x[k],0);const row=`<tr class="row" data-i="${i}"><td>${open===i?'▾':'▸'} ${x.nome}</td><td>${x.org}</td>${CAT.map(([k])=>`<td class="num">${hh(x[k])}</td>`).join('')}<td class="num"><b>${hh(T)}</b></td><td><div class="stack">${CAT.map(([k,,c])=>`<i style="width:${x[k]/T*100}%;background:${c}"></i>`).join('')}</div></td></tr>`;
+  return row+(open===i?x.proj.map(p=>`<tr class="exp"><td colspan="2" style="padding-left:28px">↳ ${p.p}</td><td class="num" colspan="6">${hh(p.h)}</td><td></td></tr>`).join(''):'')}).join('');
+ document.querySelectorAll('tr.row').forEach(tr=>tr.onclick=()=>{open=open===+tr.dataset.i?null:+tr.dataset.i;render()});}
+document.querySelectorAll('#vis button').forEach(b=>b.onclick=()=>{vis=b.dataset.v;document.querySelectorAll('#vis button').forEach(x=>x.classList.toggle('on',x===b));open=null;render()});
+['mes','uni'].forEach(i=>$(i).onchange=()=>{open=null;render()});render();
+</script>
+</body>
+</html>

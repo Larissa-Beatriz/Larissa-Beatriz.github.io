@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Motor de Saving</title>
+<meta name="claude:search" content="Protótipo navegável de um motor de cálculo de saving de projetos. A pessoa cadastra o projeto, escolhe o tipo de saving (redução de horas, custo, qualidade, receita nova, retorno fiscal, capital de giro, risco, custo evitado), seleciona as pessoas do processo para buscar o custo hora na folha, preenche as entradas e vê o cálculo de hard saving e soft saving ao vivo, com ROI e memória de cálculo. Tela de aplicativo com barra escura, formulário à esquerda e resultado à direita, mais uma página de metodologia.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: ferramenta financeira interna, sóbria e densa
+   IDEA um formulário de apuração de saving que Finanças assina, com a conta aberta ao lado
+   PICTURE o resultado ao vivo: barra hard x soft grande, números e memória de cálculo
+   COLOUR paleta Sankhya: azul #2e3c50 na barra e no texto, verde #66cc66 = hard, lilás #7E79B8 = soft, magenta #B13F4D para alertas
+   TYPE Figtree 800 + Figtree
+   LAYOUT barra do app no topo; formulário à esquerda, resultado fixo à direita; no celular resultado em barra fina fixa */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#1b2431);--ink:light-dark(#2e3c50,#F2F0EF);--mut:light-dark(#808285,#b4b6b9);--line:light-dark(#e4e1df,#3a4a60);--pan:light-dark(#F2F0EF,#243143);--hard:light-dark(#66cc66,#66cc66);--soft:light-dark(#7E79B8,#9b96d0);--bad:light-dark(#B13F4D,#e0707d);--ok:light-dark(#4f8f22,#7BBA3B);--pri:light-dark(#2e3c50,#66cc66);--prink:light-dark(#fff,#1b2431);--val:light-dark(#79397D,#c08ac4);--bar:#2e3c50}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+.top{background:var(--bar);color:#fff;display:flex;flex-wrap:wrap;align-items:center;gap:8px 24px;padding:10px max(3vw,16px)}
+.brand{font-weight:800;font-size:18px;display:flex;align-items:center;gap:10px}
+.brand i{display:inline-block;width:22px;height:22px;border-radius:50%;background:conic-gradient(#66cc66 0 60%,#7E79B8 60% 100%)}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs a{color:#d5dbe3;text-decoration:none;padding:10px 14px;border-radius:8px;font-weight:600;font-size:15px}
+.tabs a.on{background:#66cc66;color:#2e3c50}
+.tabs a:focus-visible{outline:2px solid #66cc66}
+main{max-width:1240px;margin:0 auto;padding:24px max(3vw,16px) 64px}
+h1{font-size:clamp(28px,4vw,40px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px;text-wrap:balance}
+h2{font-size:20px;margin:28px 0 10px;letter-spacing:-.01em}
+h3{font-size:16px;margin:0 0 8px}
+p{margin:0 0 10px;max-width:70ch}
+.mut{color:var(--mut)}
+.small{font-size:14px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:12px;margin:18px 0}
+.kpi{border-top:4px solid var(--ink);padding:10px 0}
+.kpi b{display:block;font-size:clamp(24px,3vw,32px);font-weight:800;white-space:nowrap;letter-spacing:-.02em}
+.kpi.h{border-color:var(--hard)}.kpi.s{border-color:var(--soft)}
+.rows{display:grid;gap:4px}
+.row{display:grid;grid-template-columns:minmax(0,15em) minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 8px;border-radius:8px;cursor:pointer;border:0;background:none;color:inherit;font:inherit;text-align:left;width:100%}
+.row:hover,.row:focus-visible{background:var(--pan);outline:none}
+.track{height:22px;display:flex;background:var(--pan);border-radius:4px;overflow:hidden}
+.track span{display:block;height:100%}
+.hb{background:var(--hard)}.sb{background:var(--soft)}
+.num{font-variant-numeric:tabular-nums;white-space:nowrap;text-align:right}
+.badge{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:99px;border:1px solid currentColor;white-space:nowrap}
+.b-Estimado{color:var(--mut)}.b-Validado{color:var(--val)}.b-Realizado{color:var(--ok)}
+.legend{display:flex;gap:16px;font-size:14px;color:var(--mut);margin:4px 0 8px;flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.btn{font:inherit;font-weight:600;font-size:15px;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.btn.pri{background:var(--pri);color:var(--prink);border-color:var(--pri)}
+.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid #66cc66;outline-offset:1px}
+.head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:12px}
+.ed{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:28px;align-items:start;margin-top:16px}
+.panel{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:18px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:12px}
+label{display:block;font-size:14px;font-weight:600}
+label small{display:block;font-weight:400;color:var(--mut)}
+input,select,textarea{display:block;width:100%;margin-top:4px;font:inherit;font-size:16px;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+textarea{min-height:70px;resize:vertical}
+.unit{display:flex;align-items:center;gap:6px}.unit span{font-size:14px;color:var(--mut);white-space:nowrap;margin-top:4px}
+.line{border:1px solid var(--line);border-left:6px solid var(--hard);border-radius:10px;padding:14px;margin-bottom:12px;background:var(--bg)}
+.line .lh{display:flex;gap:10px;align-items:end;margin-bottom:10px}
+.line .lh select{flex:1}
+.desc{font-size:14px;color:var(--mut);margin:0 0 10px}
+.res{position:sticky;top:12px}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0 12px}
+.big div{padding-top:6px;border-top:4px solid}
+.big div:first-child{border-color:var(--hard)}.big div:last-child{border-color:var(--soft)}
+.big b{display:block;font-size:clamp(24px,3.2vw,34px);font-weight:800;letter-spacing:-.02em;white-space:nowrap}
+.stack{height:40px;display:flex;border-radius:6px;overflow:hidden;background:var(--bg);border:1px solid var(--line)}
+.stack span{height:100%}
+dl{display:grid;grid-template-columns:1fr auto;gap:6px 12px;margin:14px 0 0;font-size:15px}
+dt{color:var(--mut)}dd{margin:0;font-weight:600}
+.memo{font-size:14px;margin:0;padding-left:18px}.memo li{margin-bottom:8px}
+.chk{list-style:none;padding:0;margin:0;font-size:14px}.chk li{padding:6px 0 6px 22px;position:relative}
+.chk li::before{content:"";position:absolute;left:2px;top:12px;width:10px;height:10px;border-radius:50%;background:var(--ok)}
+.chk li.w::before{background:var(--soft)}.chk li.e::before{background:var(--bad)}
+.mbar{display:none}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:14px;color:var(--mut);font-weight:600}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(18em,1fr));gap:20px}
+.def{border-top:4px solid var(--ink);padding-top:10px}
+.def.h{border-color:var(--hard)}.def.s{border-color:var(--soft)}
+.note{font-size:14px;color:var(--mut);margin-top:6px}
+.ass{background:var(--pan);border-radius:10px;padding:14px 18px;font-size:15px}
+.ass li{margin-bottom:6px}
+@media(max-width:900px){.ed{grid-template-columns:minmax(0,1fr)}.res{position:static}.mbar{display:flex;position:sticky;top:0;z-index:5;gap:16px;justify-content:space-between;background:var(--bg);border-bottom:1px solid var(--line);padding:8px max(3vw,16px);font-size:14px}.mbar b{font-size:17px}}
+@media(max-width:600px){.row{grid-template-columns:minmax(0,1fr) auto}.row .track{grid-column:1/-1;grid-row:2}table{font-size:13px}th,td{padding:6px 4px}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><i></i>Motor de Saving</div>
+  <nav class="tabs">
+    <a href="#projetos" id="t-projetos">Projetos</a>
+    <a href="#projeto" id="t-projeto">Projeto</a>
+    <a href="#metodologia" id="t-metodologia">Metodologia</a>
+  </nav>
+</header>
+<div class="mbar" id="mbar"></div>
+<datalist id="folha"></datalist>
+<main id="app"><p>Carregando protótipo…</p></main>
+<script>
+{
+const brl=n=>(isFinite(n)?n:0).toLocaleString('pt-BR',{style:'currency',currency:'BRL',maximumFractionDigits:0});
+const nf=(n,d=1)=>(+n).toLocaleString('pt-BR',{maximumFractionDigits:d});
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const SN=[['1','Sim'],['0','Não']];
+
+/* Catálogo de tipos de saving: campos, fórmula, classificação e evidência exigida */
+const T={
+ horas:{nome:'Redução de horas (produtividade)',pes:1,
+  desc:'Tempo poupado por ocorrência de um processo (um desligamento, um pedido, uma requisição), para cada pessoa que executa. O custo da hora vem da folha. Só vira hard a parte que reduz gasto de fato (hora extra, terceiros, vaga não reposta).',
+  f:'Σ pessoas (minutos por ocorrência antes − depois) ÷ 60 × ocorrências/mês × custo hora da folha × meses',
+  cls:'Hard = % convertida em corte de gasto, e só com linha de base medida. Soft = horas liberadas e realocadas.',
+  ev:'Volume do sistema (Flow, telas do ERP) ou medição por amostragem, tempo antes/depois por papel, comprovação do corte (HE, contrato, vaga).',
+  c:[['vol','Ocorrências por mês','/mês',20],['orig','Origem da linha de base',[['1','Sistema (Flow, telas do ERP)'],['2','Medição por amostragem'],['3','Estimativa do GP']],1],['pc','Parte convertida em corte de gasto','%',0]],
+  calc:(v,H,l)=>{let h=0,t=0;(l.pes||[]).forEach(x=>{const f=FP(x.id);if(!f)return;const d=(x.hA-x.hD)/60*v.vol*H;h+=d;t+=d*cst(l,x.id)});const pc=+v.orig===3?0:v.pc,hd=t*pc/100;return{hard:hd,soft:t-hd,m:`${(l.pes||[]).length} pessoa(s) × ${nf(v.vol,0)} ocorrências/mês × ${H} meses = ${nf(h,0)} h poupadas × custo da folha do grupo = ${brl(t)}; ${+v.orig===3?'linha de base estimada, tudo soft':nf(pc,0)+'% hard'}`}}},
+ custo:{nome:'Redução de custo direto',
+  desc:'Menor preço ou consumo de algo que a empresa já paga: contrato, insumo, frete, licença.',
+  f:'(custo unitário antes − depois) × volume/mês × meses',
+  cls:'Hard se a linha de base está no orçamento/DRE. Se não estava orçado, é custo evitado (soft).',
+  ev:'Contrato ou NF antes e depois, volume histórico, linha orçamentária afetada.',
+  c:[['cA','Custo unitário, antes','R$',100],['cD','Custo unitário, depois','R$',90],['vol','Volume por mês','un/mês',100],['orc','Linha de base já está no orçamento','sim',1]],
+  calc:(v,H)=>{const t=(v.cA-v.cD)*v.vol*H;return{hard:v.orc?t:0,soft:v.orc?0:t,m:`(${brl(v.cA)} − ${brl(v.cD)}) × ${nf(v.vol,0)}/mês × ${H} meses = ${brl(t)}; ${v.orc?'orçado, hard':'não orçado, soft'}`}}},
+ qualidade:{nome:'Ganho de qualidade (custo da má qualidade)',pes:1,
+  desc:'Menos falhas, retrabalho ou devolução. O custo direto de cada falha é hard; o tempo das pessoas que tratavam a falha (custo hora da folha) é soft.',
+  f:'falhas evitadas × (custo direto + horas de tratativa × custo hora médio das pessoas)',
+  cls:'Hard = custo direto por falha (material, frete, multa). Soft = tempo interno de tratativa.',
+  ev:'Indicador de falhas antes/depois (mínimo 3 meses), custo por falha apurado com Controladoria, pessoas envolvidas.',
+  c:[['vol','Volume por mês','un/mês',1000],['tA','Taxa de falha, antes','%',2],['tD','Taxa de falha, depois','%',1],['cd','Custo direto por falha','R$',50],['hf','Horas de tratativa por falha','h',.5]],
+  calc:(v,H,l)=>{const d=v.vol*(v.tA-v.tD)/100*H,ps=(l.pes||[]).map(x=>FP(x.id)).filter(Boolean),ch=ps.length?ps.reduce((a,f)=>a+cst(l,f.id),0)/ps.length:0;return{hard:d*v.cd,soft:d*v.hf*ch,m:`${nf(v.vol,0)}/mês × (${nf(v.tA)}% − ${nf(v.tD)}%) × ${H} meses = ${nf(d,0)} falhas evitadas × ${brl(v.cd)} direto; ${nf(v.hf)} h de tratativa × custo da folha do grupo (${ps.length} pessoa(s)) = ${brl(d*v.hf*ch)} interno`}}},
+ receita:{nome:'Receita nova / aumento de receita',
+  desc:'Produto novo ou mais volume vendido por causa do projeto. Conta a margem de contribuição, nunca o faturamento bruto.',
+  f:'volume adicional/mês × margem de contribuição unitária × meses',
+  cls:'Hard se a receita está confirmada (pedido ou contrato faturado). Senão, soft.',
+  ev:'Pedidos/contratos atribuíveis ao projeto, margem de contribuição da Controladoria.',
+  c:[['q','Volume adicional por mês','un/mês',50],['mc','Margem de contribuição unitária','R$',40],['conf','Receita confirmada','sim',0]],
+  calc:(v,H)=>{const t=v.q*v.mc*H;return{hard:v.conf?t:0,soft:v.conf?0:t,m:`${nf(v.q,0)}/mês × ${brl(v.mc)} × ${H} meses = ${brl(t)}; ${v.conf?'confirmada, hard':'não confirmada, soft'}`}}},
+ fiscal:{nome:'Retorno / benefício fiscal',
+  desc:'Crédito, incentivo ou redução de imposto obtido pelo projeto. Fica soft enquanto o valor está em apuração.',
+  f:'benefício fiscal por mês × meses',
+  cls:'Hard quando apurado e compensado na apuração fiscal. Senão, soft.',
+  ev:'Parecer tributário, memória da apuração, guias/compensações.',
+  c:[['bf','Benefício fiscal por mês','R$/mês',10000],['ap','Já apurado e compensado','sim',0]],
+  calc:(v,H)=>{const t=v.bf*H;return{hard:v.ap?t:0,soft:v.ap?0:t,m:`${brl(v.bf)}/mês × ${H} meses = ${brl(t)}; ${v.ap?'apurado, hard':'em apuração, soft'}`}}},
+ ressarc:{nome:'Recuperação de custo (ressarcimento)',
+  desc:'Valor que a empresa passa a recuperar quando a pessoa sai antes da carência de um benefício pago (ex.: Auxílio Educação). Usa a taxa de evasão histórica, a curva de saída por faixa de multa e um redutor de eficiência de cobrança, porque o desconto no TRCT é limitado a 1 remuneração mensal (CLT art. 477, § 5º).',
+  f:'concessões/ano × taxa de evasão × valor médio investido × multa média da curva × eficiência de cobrança × meses ÷ 12',
+  cls:'Projeção = soft (perda evitada esperada). Vira hard quando o valor é efetivamente descontado no TRCT ou devolvido (realizado).',
+  ev:'Histórico de concessões e de saídas na carência (2 a 3 anos), valores investidos por pessoa, política de devolução, TRCTs com o desconto.',
+  c:[['conc','Concessões por ano','/ano',100],['ev','Taxa de evasão na carência','%',2],['inv','Valor médio investido por pessoa','R$',4800],['f1','Saídas até 1 mês (multa 100%)','%',50],['f2','Saídas até 3 meses (multa 50%)','%',30],['f3','Saídas até 6 meses (multa 25%)','%',20],['efc','Eficiência de cobrança','%',80],['real','Valores já descontados/devolvidos','sim',0]],
+  calc:(v,H)=>{const n=v.conc*v.ev/100,mm=(v.f1+v.f2*.5+v.f3*.25)/100,b=n*v.inv*mm*H/12,t=b*v.efc/100;return{hard:v.real?t:0,soft:v.real?0:t,m:`${nf(v.conc,0)} concessões/ano × ${nf(v.ev)}% = ${nf(n,2)} saídas/ano × ${brl(v.inv)} × multa média ${nf(mm*100)}% × ${H}/12 = ${brl(b)} bruto × ${nf(v.efc,0)}% de eficiência = ${brl(t)}; ${v.real?'realizado, hard':'projeção, soft'}`}}},
+ giro:{nome:'Capital de giro (estoque, prazo)',
+  desc:'Menos dinheiro parado em estoque ou recebíveis. O caixa liberado é único e não entra no resultado; o saving é o custo financeiro evitado.',
+  f:'redução de capital empregado × custo de capital anual × meses ÷ 12',
+  cls:'Hard (custo financeiro real). O caixa liberado aparece à parte.',
+  ev:'Saldo médio antes/depois, taxa de custo de capital definida por Finanças.',
+  c:[['red','Redução de capital empregado','R$',100000],['tx','Custo de capital','% a.a.',14]],
+  calc:(v,H)=>{const t=v.red*v.tx/100*H/12;return{hard:t,soft:0,cash:v.red,m:`${brl(v.red)} × ${nf(v.tx)}% a.a. × ${H}/12 = ${brl(t)}; caixa liberado ${brl(v.red)} (fora do saving)`}}},
+ risco:{nome:'Mitigação de risco / compliance',
+  desc:'Reduz a chance de multa, autuação, parada ou incidente. Valor esperado, nunca o impacto cheio.',
+  f:'impacto do evento × (probabilidade anual antes − depois) × meses ÷ 12',
+  cls:'Sempre soft.',
+  ev:'Parecer do Jurídico/Riscos sobre impacto e probabilidade, histórico de ocorrências.',
+  c:[['imp','Impacto financeiro do evento','R$',500000],['pA','Probabilidade anual, antes','%',10],['pD','Probabilidade anual, depois','%',2]],
+  calc:(v,H)=>{const t=v.imp*(v.pA-v.pD)/100*H/12;return{hard:0,soft:t,m:`${brl(v.imp)} × (${nf(v.pA)}% − ${nf(v.pD)}%) × ${H}/12 = ${brl(t)}`}}},
+ evitado:{nome:'Custo evitado',
+  desc:'Um gasto que viria e não virá: reajuste negado, contratação adiada, compra cancelada. Não reduz nada que já está no DRE.',
+  f:'custo mensal que ocorreria × probabilidade × meses',
+  cls:'Sempre soft (cost avoidance).',
+  ev:'Proposta, orçamento ou requisição que comprova o gasto futuro.',
+  c:[['val','Custo que ocorreria por mês','R$/mês',5000],['p','Probabilidade de ocorrer','%',100]],
+  calc:(v,H)=>{const t=v.val*v.p/100*H;return{hard:0,soft:t,m:`${brl(v.val)}/mês × ${nf(v.p,0)}% × ${H} meses = ${brl(t)}`}}}
+};
+const line=(tipo,o={},pes,nome='')=>({tipo,nome,v:Object.fromEntries(T[tipo].c.map(c=>[c[0],c[0] in o?o[c[0]]:c[3]])),pes:T[tipo].pes?(pes||[]):undefined});
+/* Folha de pagamento fictícia: no Agent Studio viria do cadastro de funcionários/folha */
+const ENC=.72,HM=220;
+const FOLHA=[
+ {id:'f1',nome:'Ana Ribeiro',cargo:'Analista de recursos Pl',area:'Operações',sal:7200,ben:1150},
+ {id:'f2',nome:'Bruno Matos',cargo:'Analista de recursos Jr',area:'Operações',sal:4800,ben:1050},
+ {id:'f3',nome:'Carla Nunes',cargo:'Coordenadora de alocação',area:'Operações',sal:12500,ben:1400},
+ {id:'f4',nome:'Diego Prado',cargo:'Analista financeiro Sr',area:'Financeiro',sal:10800,ben:1300},
+ {id:'f5',nome:'Elisa Campos',cargo:'Assistente financeiro',area:'Financeiro',sal:3600,ben:950},
+ {id:'f6',nome:'Fábio Lins',cargo:'Consultor de implantação',area:'Serviços',sal:9400,ben:1250},
+ {id:'f7',nome:'Gabriela Torres',cargo:'Analista de suporte Pl',area:'Suporte',sal:6300,ben:1100},
+ {id:'f8',nome:'Henrique Alves',cargo:'Analista de suporte Jr',area:'Suporte',sal:4200,ben:1000},
+ {id:'f9',nome:'Isabela Rocha',cargo:'Especialista em qualidade',area:'Qualidade',sal:11200,ben:1350},
+ {id:'f10',nome:'João Pedro Lima',cargo:'Analista fiscal Sr',area:'Fiscal',sal:11900,ben:1300},
+ {id:'f11',nome:'Karina Souza',cargo:'Analista de DP Pl',area:'Departamento Pessoal',sal:6100,ben:1100},
+ {id:'f12',nome:'Lucas Mendes',cargo:'Business partner de RH',area:'RH',sal:9800,ben:1250},
+ {id:'f13',nome:'Marina Costa',cargo:'Analista de TI (acessos)',area:'TI',sal:7600,ben:1150},
+ {id:'f14',nome:'Nelson Barros',cargo:'Gestor de área',area:'Gestão',sal:16500,ben:1600},
+ {id:'f15',nome:'Olívia Pires',cargo:'Analista de remuneração e benefícios',area:'Remuneração e Benefícios',sal:7400,ben:1150}];
+const FP=id=>FOLHA.find(f=>f.id===id);
+const CH=f=>(f.sal*(1+ENC)+f.ben)/HM;
+const fl=f=>`${f.nome} · ${f.cargo}`;
+/* LGPD: custo individual nunca aparece. Com menos de MINP pessoas, usa o custo hora médio da empresa */
+const MINP=3,CHM=FOLHA.reduce((a,f)=>a+CH(f),0)/FOLHA.length;
+const cst=(l,id)=>{const n=(l.pes||[]).filter(x=>FP(x.id)).length;return n<MINP?CHM:CH(FP(id))};
+const grpH=l=>(l.pes||[]).reduce((a,x)=>a+(x.hA-x.hD)/60*l.v.vol,0);
+const grpR=l=>(l.pes||[]).reduce((a,x)=>FP(x.id)?a+(x.hA-x.hD)/60*l.v.vol*cst(l,x.id):a,0);
+
+const SAMPLE=[
+ {id:'p0',nome:'Offboarding',area:'Gente e Gestão',resp:'GP: Lucas Mendes',golive:'2026-09-01',H:12,status:'Estimado',inv:30000,rec:0,evid:'Volume de desligamentos do Flow 350 e da tela de requisição de rescisão. Tempos medidos com DP, RH, TI e gestores.',linhas:[line('horas',{vol:35,orig:1,pc:0},[{id:'f11',hA:180,hD:60},{id:'f12',hA:90,hD:30},{id:'f13',hA:60,hD:10},{id:'f14',hA:45,hD:15}],'Processo de desligamento')]},
+ {id:'p6',nome:'Auxílio Educação e Remuneração e Benefícios',area:'Remuneração e Benefícios',resp:'GP: Olívia Pires',golive:'2026-10-01',H:12,status:'Estimado',inv:25000,rec:0,evid:'Auxílio Educação: volume do sistema. Remuneração e Benefícios: sem histórico, solicitações vinham por chat e e-mail.',linhas:[line('horas',{vol:120,orig:1,pc:0},[{id:'f15',hA:25,hD:8}],'Auxílio Educação: análise de pedidos, comprovantes e reembolsos'),line('horas',{vol:200,orig:3,pc:0},[{id:'f15',hA:20,hD:6}],'Remuneração e Benefícios: solicitações')]},
+ {id:'p7',nome:'Ressarcimento do Auxílio Educação',area:'Remuneração e Benefícios',resp:'GP: Olívia Pires',golive:'2027-01-01',H:12,status:'Estimado',inv:0,rec:0,evid:'Base de 371 solicitações (dez/22 a jul/26, ~3,5 anos): 6 saídas na carência (1,6%). Curva real: 4 até 1 mês, 1 até 3 meses, 0 até 6 meses, 1 isento. Ticket médio de devolução R$ 2.699,17. Cenário de pico (mai/25 a abr/26): 5 casos, R$ 13.941,18 bruto, R$ 11.152,94 líquido, usar só como sensibilidade.',linhas:[line('ressarc',{conc:106,ev:1.6,inv:3598.89,f1:66.7,f2:16.7,f3:0,efc:80,real:0},undefined,'Cenário médio anualizado')]},
+ {id:'p1',nome:'Gestão de Recursos',area:'Operações',resp:'GP: Carla Nunes',golive:'2026-03-01',H:12,status:'Validado',inv:40000,rec:0,evid:'Medição de tempo jan/26 x abr/26 por analista; 1 terceiro não renovado.',linhas:[line('horas',{vol:400,orig:2,pc:30},[{id:'f1',hA:18,hD:6},{id:'f2',hA:21,hD:7.5},{id:'f3',hA:9,hD:3},{id:'f6',hA:12,hD:4.5}],'Alocação de recursos em projetos')]},
+ {id:'p2',nome:'ICP (Cancelamento Fornecedor X e Redução Fornecedor Y)',area:'Comercial',resp:'GP: Diego Prado',golive:'2026-01-01',H:12,status:'Realizado',inv:0,rec:0,evid:'Cancelamento do contrato Fornecedor X e aditivo Fornecedor Y.',linhas:[line('custo',{cA:7000,cD:0,vol:1,orc:1}),line('custo',{cA:24000,cD:9421.39,vol:1,orc:1})]},
+ {id:'p3',nome:'Benefícios Corporativos',area:'Produtos',resp:'GP: Fábio Lins',golive:'2026-02-01',H:12,status:'Validado',inv:60000,rec:0,evid:'Contratos assinados no CRM.',linhas:[line('receita',{q:40,mc:207.443,conf:1})]},
+ {id:'p4',nome:'Benefícios Fiscais 2026',area:'Fiscal',resp:'GP: João Pedro Lima',golive:'2026-01-01',H:6,status:'Estimado',inv:35000,rec:0,evid:'Retorno sobre imposto no 1º semestre, valor final em apuração.',linhas:[line('fiscal',{bf:683333.33,ap:0})]},
+ {id:'p5',nome:'Redução do CIE e agentes de IA (Green Belt)',area:'Suporte',resp:'GP: Isabela Rocha',golive:'2026-07-01',H:12,status:'Estimado',inv:90000,rec:1800,evid:'',linhas:[line('qualidade',{vol:4000,tA:6,tD:3.5,cd:35,hf:1.5},[{id:'f7'},{id:'f8'}]),line('horas',{vol:3000,orig:1,pc:0},[{id:'f7',hA:12,hD:8},{id:'f8',hA:15,hD:10}],'Atendimento de chamados')]}
+];
+let S;
+try{S=JSON.parse(localStorage.getItem('saving-proto-v4'))}catch(e){}
+if(!S||!Array.isArray(S.ps))S={ps:SAMPLE,cur:'p0'};
+const save=()=>{try{localStorage.setItem('saving-proto-v4',JSON.stringify(S))}catch(e){}};
+const cur=()=>S.ps.find(p=>p.id===S.cur)||S.ps[0];
+
+function calc(p){
+ const H=+p.H||12;let hard=0,soft=0,cash=0;const memo=[];
+ p.linhas.forEach(l=>{const r=T[l.tipo].calc(l.v,H,l);hard+=r.hard;soft+=r.soft;cash+=r.cash||0;memo.push({n:T[l.tipo].nome+(l.nome?': '+l.nome:''),...r})});
+ const recT=(+p.rec||0)*H,liq=hard-recT,inv=+p.inv||0;
+ const roi=inv>0?(liq-inv)/inv:null,pay=inv>0&&liq>0?inv/(liq/H):null;
+ return{H,hard,soft,cash,memo,recT,liq,inv,roi,pay,tot:hard+soft};
+}
+function checks(p,r){
+ const o=[];
+ p.linhas.forEach((l,i)=>{const t=T[l.tipo],m=r.memo[i];if(m.hard+m.soft<=0)o.push(['e',`${t.nome}: o valor "depois" não melhora o "antes". Revise as entradas.`])});
+ p.linhas.forEach(l=>{if(T[l.tipo].pes&&!(l.pes||[]).length)o.push(['e',`${T[l.tipo].nome}: selecione as pessoas do processo para buscar o custo hora na folha.`])});
+ p.linhas.forEach(l=>{if(l.tipo==='horas'&&+l.v.orig===3)o.push([p.status==='Estimado'?'w':'e',`${l.nome||'Linha de horas'}: linha de base estimada (sem histórico no sistema). Meça por amostragem por 2 a 4 semanas antes de validar; até lá é tudo soft.`])});
+ p.linhas.forEach(l=>{if(l.tipo==='ressarc'&&l.v.f1+l.v.f2+l.v.f3>100)o.push(['e',`${l.nome||'Ressarcimento'}: as faixas da curva de saída somam mais de 100%.`])});
+ if(p.linhas.some(l=>l.tipo==='horas'&&l.v.pc>0)&&!p.evid)o.push(['w','Há horas classificadas como hard sem evidência do corte de gasto.']);
+ if(p.status!=='Estimado'&&!p.evid)o.push(['e',`Status "${p.status}" exige evidência registrada.`]);
+ if(r.tot>0&&r.soft/r.tot>.7)o.push(['w','Mais de 70% do saving é soft. Bom candidato a revisão com Finanças.']);
+ if(r.recT>0)o.push(['ok',`Custo recorrente de ${brl(r.recT)} já descontado do hard saving.`]);
+ if(r.cash>0)o.push(['ok',`Caixa liberado de ${brl(r.cash)} mostrado à parte, fora do saving.`]);
+ if(!o.some(x=>x[0]!=='ok'))o.push(['ok','Nenhuma inconsistência encontrada.']);
+ return o;
+}
+
+const app=document.getElementById('app'),mbar=document.getElementById('mbar');
+function view(){const h=location.hash.slice(1);return['projeto','metodologia'].includes(h)?h:'projetos'}
+function render(){
+ const v=view();
+ ['projetos','projeto','metodologia'].forEach(k=>document.getElementById('t-'+k).classList.toggle('on',k===v));
+ mbar.style.display=v==='projeto'?'':'none';
+ if(v==='projetos')rList();else if(v==='projeto')rEd();else rMet();
+}
+
+function rList(){
+ const rs=S.ps.map(p=>({p,r:calc(p)}));
+ const H=rs.reduce((a,x)=>a+x.r.liq,0),So=rs.reduce((a,x)=>a+x.r.soft,0),val=rs.filter(x=>x.p.status!=='Estimado').length;
+ const mx=Math.max(1,...rs.map(x=>Math.max(0,x.r.liq)+x.r.soft));
+ app.innerHTML=`<div class="head"><div><h1>Saving da carteira: ${brl(H)} hard e ${brl(So)} soft</h1>
+ <p class="mut">Horizonte de cada projeto a partir do go-live. Hard já líquido de custos recorrentes.</p></div>
+ <button class="btn pri" id="novo">Novo projeto</button></div>
+ <div class="kpis"><div class="kpi h"><span class="mut small">Hard saving líquido</span><b>${brl(H)}</b></div>
+ <div class="kpi s"><span class="mut small">Soft saving</span><b>${brl(So)}</b></div>
+ <div class="kpi"><span class="mut small">Investimento</span><b>${brl(rs.reduce((a,x)=>a+x.r.inv,0))}</b></div>
+ <div class="kpi"><span class="mut small">Validados ou realizados</span><b>${val} de ${rs.length}</b></div></div>
+ <div class="legend"><span><i class="hb"></i>Hard líquido</span><span><i class="sb"></i>Soft</span></div>
+ <div class="rows">${rs.map(({p,r})=>`<button class="row" data-id="${esc(p.id)}">
+  <span><b>${esc(p.nome)}</b><br><span class="small mut">${esc(p.area)} · ${esc(p.linhas.map(l=>T[l.tipo].nome.split(' (')[0]).join(', '))}</span></span>
+  <span class="track"><span class="hb" style="width:${Math.max(0,r.liq)/mx*100}%"></span><span class="sb" style="width:${r.soft/mx*100}%"></span></span>
+  <span class="num small"><b>${brl(r.liq)}</b> + ${brl(r.soft)}<br><span class="badge b-${esc(p.status)}">${esc(p.status)}</span></span></button>`).join('')}</div>
+ <p class="note">Dados de exemplo. As alterações ficam salvas só neste navegador.</p>`;
+ app.querySelectorAll('.row').forEach(b=>b.onclick=()=>{S.cur=b.dataset.id;save();location.hash='projeto'});
+ document.getElementById('novo').onclick=()=>{const id='p'+Date.now();S.ps.push({id,nome:'Novo projeto',area:'',resp:'',golive:'',H:12,status:'Estimado',inv:0,rec:0,evid:'',linhas:[line('horas')]});S.cur=id;save();location.hash='projeto'};
+}
+
+const fld=(id,l,val,u,type='number',hint='')=>`<label for="${id}">${l}${hint?`<small>${hint}</small>`:''}<span class="unit"><input id="${id}" type="${type}" ${type==='number'?'step="any"':''} value="${esc(val)}">${u?`<span>${u}</span>`:''}</span></label>`;
+function rEd(){
+ const p=cur();
+ app.innerHTML=`<div class="head"><div><h1 id="ttl">${esc(p.nome)}</h1><p class="mut">Cadastre o projeto, escolha o tipo de saving e preencha as entradas. O cálculo atualiza ao digitar.</p></div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn" id="dup">Duplicar</button><button class="btn" id="del">Excluir</button><button class="btn" id="reset">Restaurar exemplos</button></div></div>
+ <div class="ed"><div>
+  <section class="panel"><h3>1. Dados do projeto</h3><div class="grid">
+   ${fld('f-nome','Nome do projeto',p.nome,'','text')}
+   ${fld('f-area','Área',p.area,'','text')}
+   ${fld('f-resp','Gerente de projeto',p.resp,'','text')}
+   ${fld('f-golive','Go-live',p.golive,'','date')}
+   ${fld('f-H','Horizonte de apuração',p.H,'meses','number','Padrão: 12 meses após o go-live')}
+   <label for="f-status">Status de validação<select id="f-status">${['Estimado','Validado','Realizado'].map(s=>`<option ${s===p.status?'selected':''}>${s}</option>`).join('')}</select></label>
+  </div></section>
+  <section class="panel"><h3>2. Linhas de saving</h3><p class="desc">Um projeto pode ter mais de um tipo. Cada linha é calculada e classificada separadamente.</p>
+   <div id="lines">${p.linhas.map((l,i)=>rLine(l,i)).join('')}</div>
+   <button class="btn" id="add">Adicionar linha de saving</button></section>
+  <section class="panel"><h3>3. Custos e evidências</h3><div class="grid">
+   ${fld('f-inv','Investimento único',p.inv,'R$')}
+   ${fld('f-rec','Custo recorrente novo',p.rec,'R$/mês','number','Licenças, manutenção; sai do hard')}
+  </div><label for="f-evid" style="margin-top:12px">Evidências e premissas<textarea id="f-evid">${esc(p.evid)}</textarea></label></section>
+ </div><aside class="res" id="res"></aside></div>`;
+ rRes();
+ const bind=(id,k,num)=>{const e=document.getElementById(id);e.oninput=()=>{p[k]=num?(+e.value||0):e.value;if(k==='nome')document.getElementById('ttl').textContent=e.value;save();rRes()}};
+ bind('f-nome','nome');bind('f-area','area');bind('f-resp','resp');bind('f-golive','golive');bind('f-H','H',1);bind('f-inv','inv',1);bind('f-rec','rec',1);bind('f-evid','evid');
+ document.getElementById('f-status').onchange=e=>{p.status=e.target.value;save();rRes()};
+ p.linhas.forEach((l,i)=>{
+  document.getElementById(`l${i}-tipo`).onchange=e=>{p.linhas[i]=line(e.target.value);save();rEd()};
+  document.getElementById(`l${i}-x`).onclick=()=>{p.linhas.splice(i,1);if(!p.linhas.length)p.linhas.push(line('horas'));save();rEd()};
+  document.getElementById(`l${i}-nome`).oninput=e=>{l.nome=e.target.value;save();rRes()};
+  T[l.tipo].c.forEach(c=>{const e=document.getElementById(`l${i}-${c[0]}`);e.oninput=()=>{l.v[c[0]]=+e.value||0;save();rRes();if(l.tipo==='horas')(l.pes||[]).forEach((x,j)=>{const g=document.getElementById(`l${i}-p${j}-g`);if(g)g.textContent=nf((x.hA-x.hD)/60*l.v.vol)+' h'});const tt=document.getElementById(`l${i}-tot`);if(tt)tt.textContent=totTxt(l)}});
+ });
+ p.linhas.forEach((l,i)=>{if(!T[l.tipo].pes)return;
+  const b=document.getElementById(`l${i}-busca`),add=()=>{const q=b.value.trim().toLowerCase();if(!q)return;const f=FOLHA.find(f=>fl(f).toLowerCase()===q)||FOLHA.find(f=>(fl(f)+' '+f.area).toLowerCase().includes(q));if(!f||l.pes.some(x=>x.id===f.id)){b.value='';return}l.pes.push({id:f.id,hA:0,hD:0});save();rEd()};
+  document.getElementById(`l${i}-padd`).onclick=add;b.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();add()}};b.onchange=()=>{if(FOLHA.some(f=>fl(f)===b.value))add()};
+  l.pes.forEach((x,j)=>{document.getElementById(`l${i}-p${j}-x`).onclick=()=>{l.pes.splice(j,1);save();rEd()};
+   if(l.tipo!=='horas')return;['hA','hD'].forEach(k=>{const e=document.getElementById(`l${i}-p${j}-${k}`);e.oninput=()=>{x[k]=+e.value||0;document.getElementById(`l${i}-p${j}-g`).textContent=nf((x.hA-x.hD)/60*l.v.vol)+' h';document.getElementById(`l${i}-tot`).textContent=totTxt(l);save();rRes()}})});
+ });
+ document.getElementById('add').onclick=()=>{p.linhas.push(line('custo'));save();rEd()};
+ document.getElementById('dup').onclick=()=>{const c=JSON.parse(JSON.stringify(p));c.id='p'+Date.now();c.nome+=' (cópia)';S.ps.push(c);S.cur=c.id;save();rEd()};
+ document.getElementById('del').onclick=()=>{if(S.ps.length<2)return;S.ps=S.ps.filter(x=>x!==p);S.cur=S.ps[0].id;save();location.hash='projetos'};
+ document.getElementById('reset').onclick=()=>{S={ps:JSON.parse(JSON.stringify(SAMPLE)),cur:'p0'};save();rEd()};
+}
+function rLine(l,i){
+ const t=T[l.tipo],hardOnly=['giro'].includes(l.tipo),softOnly=['risco','evitado'].includes(l.tipo);
+ return `<div class="line" style="border-left-color:${softOnly?'var(--soft)':hardOnly?'var(--hard)':'linear-gradient(var(--hard),var(--soft))'}">
+ <div class="lh"><label for="l${i}-tipo" style="flex:1">Tipo de saving<select id="l${i}-tipo">${Object.entries(T).map(([k,x])=>`<option value="${k}" ${k===l.tipo?'selected':''}>${x.nome}</option>`).join('')}</select></label>
+ <button class="btn" id="l${i}-x" aria-label="Remover linha">Remover</button></div>
+ <p class="desc">${t.desc}</p><label for="l${i}-nome" style="margin-bottom:12px">Atividade ou processo<input id="l${i}-nome" type="text" value="${esc(l.nome||'')}" placeholder="Ex.: Offboarding, análise de pedidos de reembolso"></label><div class="grid">
+ ${t.c.map(c=>Array.isArray(c[2])?`<label for="l${i}-${c[0]}">${c[1]}<select id="l${i}-${c[0]}">${c[2].map(([v,n])=>`<option value="${v}" ${+l.v[c[0]]===+v?'selected':''}>${n}</option>`).join('')}</select></label>`:c[2]==='sim'?`<label for="l${i}-${c[0]}">${c[1]}<select id="l${i}-${c[0]}">${SN.map(([v,n])=>`<option value="${v}" ${+l.v[c[0]]===+v?'selected':''}>${n}</option>`).join('')}</select></label>`:fld(`l${i}-${c[0]}`,c[1],l.v[c[0]],c[2])).join('')}
+ </div>${t.pes?rPes(l,i):''}<p class="note"><b>Classificação:</b> ${t.cls}</p></div>`;
+}
+function rPes(l,i){
+ const hr=l.tipo==='horas';
+ return `<div style="margin-top:14px"><h3>Pessoas do processo</h3>
+ <div class="unit" style="gap:8px;align-items:end"><label for="l${i}-busca" style="flex:1">Buscar na folha<small>Nome, cargo ou área</small><input id="l${i}-busca" list="folha" placeholder="Ex.: Ana, suporte, financeiro" autocomplete="off"></label><button class="btn" id="l${i}-padd">Adicionar</button></div>
+ ${(l.pes||[]).length?`<div class="scroll" style="margin-top:8px"><table><thead><tr><th>Pessoa</th>${hr?'<th>Min por ocorrência, antes</th><th>Depois</th><th class="num">Horas poupadas/mês</th>':''}<th></th></tr></thead><tbody>
+ ${l.pes.map((x,j)=>{const f=FP(x.id);if(!f)return'';return `<tr><td><b>${esc(f.nome)}</b><br><span class="small mut">${esc(f.cargo)} · ${esc(f.area)}</span></td>
+ ${hr?`<td><input id="l${i}-p${j}-hA" type="number" step="any" value="${x.hA}" style="width:6em" aria-label="Minutos antes"></td><td><input id="l${i}-p${j}-hD" type="number" step="any" value="${x.hD}" style="width:6em" aria-label="Minutos depois"></td><td class="num" id="l${i}-p${j}-g">${nf((x.hA-x.hD)/60*l.v.vol)} h</td>`:''}
+ <td><button class="btn" id="l${i}-p${j}-x" aria-label="Remover ${esc(f.nome)}">×</button></td></tr>`}).join('')}</tbody>
+ <tfoot><tr><td colspan="${hr?5:2}" id="l${i}-tot" style="font-weight:600;border-bottom:0">${totTxt(l)}</td></tr></tfoot></table></div>`:'<p class="note">Nenhuma pessoa selecionada.</p>'}
+ <p class="note">Proteção LGPD: o custo de cada pessoa não é exibido, só o total do grupo. Com menos de ${MINP} pessoas, o motor usa o custo hora médio da empresa para que ninguém deduza o custo de alguém.</p></div>`;
+}
+function totTxt(l){const n=(l.pes||[]).filter(x=>FP(x.id)).length;if(l.tipo!=='horas')return `Total do grupo: ${n} pessoa(s). O custo do tempo de tratativa entra no resultado.`;return `Total do grupo (${n} pessoa${n>1?'s':''}): ${nf(grpH(l))} h/mês poupadas · custo de folha ${brl(grpR(l))}/mês${n<MINP?' (custo médio da empresa)':''}`}
+function rRes(){
+ const p=cur(),r=calc(p),tot=Math.max(1,Math.max(0,r.liq)+r.soft),ck=checks(p,r);
+ document.getElementById('res').innerHTML=`<section class="panel" style="background:var(--bg)">
+ <h3>Resultado em ${r.H} meses</h3>
+ <div class="big"><div><span class="small mut">Hard saving líquido</span><b>${brl(r.liq)}</b></div><div><span class="small mut">Soft saving</span><b>${brl(r.soft)}</b></div></div>
+ <div class="stack" role="img" aria-label="Proporção hard e soft"><span class="hb" style="width:${Math.max(0,r.liq)/tot*100}%"></span><span class="sb" style="width:${r.soft/tot*100}%"></span></div>
+ <dl><dt>Hard bruto</dt><dd class="num">${brl(r.hard)}</dd>
+ <dt>(−) Custo recorrente</dt><dd class="num">${brl(r.recT)}</dd>
+ <dt>Investimento único</dt><dd class="num">${brl(r.inv)}</dd>
+ <dt>ROI sobre hard</dt><dd class="num">${r.roi===null?'sem investimento':nf(r.roi*100,0)+'%'}</dd>
+ <dt>Saving mensal (hard)</dt><dd class="num">${brl(r.liq/r.H)}</dd>
+ ${r.cash?`<dt>Caixa liberado (único)</dt><dd class="num">${brl(r.cash)}</dd>`:''}
+ <dt>Status</dt><dd><span class="badge b-${esc(p.status)}">${esc(p.status)}</span></dd></dl></section>
+ <section class="panel"><h3>Memória de cálculo</h3><ol class="memo">${r.memo.map(m=>`<li><b>${m.n}</b><br>${m.m}<br><span class="hb" style="display:inline-block;width:8px;height:8px"></span> ${brl(m.hard)} hard · <span class="sb" style="display:inline-block;width:8px;height:8px"></span> ${brl(m.soft)} soft</li>`).join('')}</ol></section>
+ <section class="panel"><h3>Checagens para Finanças</h3><ul class="chk">${ck.map(([k,t])=>`<li class="${k}">${t}</li>`).join('')}</ul></section>`;
+ mbar.innerHTML=`<span>Hard <b>${brl(r.liq)}</b></span><span>Soft <b>${brl(r.soft)}</b></span>`;
+}
+
+function rMet(){
+ app.innerHTML=`<h1>Como o motor calcula o saving</h1>
+ <p class="mut">Resumo da metodologia usada no protótipo, baseada em práticas de Lean Six Sigma e de Compras (iSixSigma, GEP).</p>
+ <div class="cols" style="margin-top:18px">
+ <div class="def h"><h3>Hard saving</h3><p>Redução real e mensurável de gasto ou aumento de margem, que aparece no DRE contra uma linha de base já orçada. Ex.: contrato mais barato, terceiro desligado, refugo eliminado.</p></div>
+ <div class="def s"><h3>Soft saving</h3><p>Benefício real, mas que não reduz um gasto já existente: horas liberadas e realocadas, risco reduzido, custo futuro evitado, receita ainda não confirmada.</p></div>
+ <div class="def"><h3>Custo evitado</h3><p>Gasto que aconteceria e não acontecerá (reajuste negado, contratação adiada). Conta como soft, porque não há queda contra a linha de base.</p></div></div>
+ <h2>Regras que o motor aplica</h2>
+ <ol style="max-width:75ch"><li><b>Linha de base antes do projeto.</b> Todo cálculo é "antes − depois", com o "antes" medido e não estimado.</li>
+ <li><b>Horizonte fixo.</b> Padrão de 12 meses a partir do go-live, contados só depois que o processo estabiliza.</li>
+ <li><b>Horas só viram hard se o gasto cair.</b> Hora liberada sem corte de HE, terceiros ou vaga é soft.</li>
+ <li><b>Horas por ocorrência.</b> Para cada processo: (tempo antes − tempo depois) × nº de ocorrências × custo hora de quem executa (RH, TI, DP, gestor), somando todos os papéis.</li>
+ <li><b>Linha de base sem histórico</b> (ex.: pedidos que chegavam por chat e e-mail): medir por amostragem por 2 a 4 semanas, ou contar mensagens no período, antes de validar. Enquanto for estimativa do GP, o valor fica todo soft.</li>
+ <li><b>Custo da hora vem da folha, protegido pela LGPD.</b> O GP seleciona as pessoas do processo; o motor busca salário e benefícios e calcula (salário × (1 + encargos) + benefícios) ÷ horas mensais, mas só mostra o total do grupo. Com menos de 3 pessoas, usa o custo médio da empresa.</li>
+ <li><b>Receita conta pela margem de contribuição</b>, nunca pelo faturamento.</li>
+ <li><b>Risco usa valor esperado</b>: impacto × redução de probabilidade.</li>
+ <li><b>Recuperação de custo projetada é soft.</b> Só vira hard caso a caso, quando o desconto no TRCT ou a devolução acontece. Use o cenário médio anualizado no business case e o cenário de pico só como sensibilidade.</li>
+ <li><b>Hard líquido</b> desconta custos recorrentes criados pelo projeto. Investimento único entra no ROI.</li>
+ <li><b>Sem dupla contagem</b>: o mesmo ganho não entra em duas linhas nem em dois projetos.</li>
+ <li><b>Ciclo de validação</b>: Estimado (área) → Validado (Finanças aprova premissas) → Realizado (comprovado nos números). Soft pode virar hard quando entra no orçamento.</li></ol>
+ <h2>Tipos de saving</h2>
+ <div class="scroll"><table><thead><tr><th>Tipo</th><th>Fórmula</th><th>Classificação</th><th>Evidência exigida</th></tr></thead>
+ <tbody>${Object.values(T).map(t=>`<tr><td><b>${t.nome}</b></td><td>${t.f}</td><td>${t.cls}</td><td>${t.ev}</td></tr>`).join('')}</tbody></table></div>
+ <h2>Suposições deste protótipo</h2>
+ <ul class="ass"><li>Um projeto pode ter várias linhas de saving de tipos diferentes.</li>
+ <li>Folha fictícia. Encargos de ${nf(ENC*100,0)}% sobre o salário e jornada de ${HM} h/mês são parâmetros de exemplo; o percentual real (INSS patronal, FGTS, férias, 13º, provisões) deve vir do RH/Controladoria.</li>
+ <li>Projetos de exemplo usam nomes da planilha de impacto; as entradas são fictícias. ICP, Benefícios Corporativos e Benefícios Fiscais 2026 foram calibrados para bater com o impacto da planilha.</li>
+ <li>O custo de capital (giro) e a classificação hard dele são parâmetros de Finanças; aqui usei 14% a.a. de exemplo.</li>
+ <li>Não há rampa de captura: o ganho é integral desde o go-live.</li>
+ <li>Valores sem correção monetária nem desconto a valor presente.</li>
+ <li>Ressarcimento do Auxílio Educação: o valor médio investido de R$ 3.598,89 foi derivado do ticket médio de devolução da análise (R$ 2.699,17 ÷ multa média de 75% da curva real), para o modelo reproduzir o cenário médio.</li>
+ <li>O Agent Studio foi tratado como a plataforma de agentes do ecossistema Sankhya; a tela e as regras foram pensadas para virar parâmetros (tabela de tipos) e um agente que ajuda a preencher e checar.</li></ul>`;
+}
+document.getElementById('folha').innerHTML=FOLHA.map(f=>`<option value="${esc(fl(f))}">${esc(f.area)}</option>`).join('');
+addEventListener('hashchange',render);
+render();
+}
+</script>
+</body>
+</html>
